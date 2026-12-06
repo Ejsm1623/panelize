@@ -1,0 +1,24 @@
+---
+import '../styles/panel.css';
+interface Props { titulo: string }
+const { titulo } = Astro.props;
+const usuario = Astro.locals.usuario;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{titulo} · Panelize</title>
+  </head>
+  <body>
+    <header class="barra">
+      <a href="/">Panelize</a>
+      {usuario && (
+        <form method="post" action="/salir"><button class="boton boton-claro" type="submit">Salir</button></form>
+      )}
+    </header>
+    <main class="contenido"><slot /></main>
+  </body>
+</html>

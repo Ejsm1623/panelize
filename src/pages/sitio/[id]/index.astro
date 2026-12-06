@@ -1,0 +1,30 @@
+---
+import Panel from '../../../layouts/Panel.astro';
+import { cargarSitio, seccionesDe } from '../../../lib/sitios';
+const sitio = await cargarSitio(Astro.locals.supabase!, Astro.params.id!);
+if (!sitio) return Astro.redirect('/');
+// Nivel 1 del escaneo: solo secciones de cada página.
+const paginas = await seccionesDe(sitio);
+---
+<Panel titulo={sitio.nombre}>
+  <div>
+    <h1>{sitio.nombre}</h1>
+    <p class="sutil">Elige qué quieres cambiar.</p>
+  </div>
+  {paginas.map((p) => (
+    <section class="tarjeta" aria-labelledby={`pag-${p.ruta}`}>
+      <h2 id={`pag-${p.ruta}`}>{p.nombre}</h2>
+      {p.error && <p class="aviso error">No pudimos leer esta página ahora. Intenta de nuevo en un momento.</p>}
+      <ul class="lista">
+        {p.secciones.map((s) => (
+          <li>
+            <a class="tarjeta" href={`/sitio/${sitio.id}/seccion?pagina=${encodeURIComponent(p.ruta)}&s=${encodeURIComponent(s.id)}`}>
+              <strong>{s.nombre}</strong>
+              {s.ayuda && <span class="sutil">{s.ayuda}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Panel>

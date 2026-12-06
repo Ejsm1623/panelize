@@ -1,0 +1,16 @@
+---
+import Panel from '../layouts/Panel.astro';
+const supabase = Astro.locals.supabase!;
+const { data: sitios, error } = await supabase.from('sitios').select('id, nombre, dominio, activo_hasta').order('nombre');
+if (sitios?.length === 1) return Astro.redirect(`/sitio/${sitios[0].id}`);
+---
+<Panel titulo="Tus sitios">
+  <h1>Tus sitios</h1>
+  {error && <p class="aviso error">No pudimos cargar tus sitios. Intenta de nuevo en un momento.</p>}
+  {!error && !sitios?.length && <p class="aviso">Tu cuenta todavía no tiene sitios asignados. Escríbenos y lo activamos.</p>}
+  <ul class="lista">
+    {sitios?.map((s) => (
+      <li><a class="tarjeta" href={`/sitio/${s.id}`}><h2>{s.nombre}</h2></a></li>
+    ))}
+  </ul>
+</Panel>

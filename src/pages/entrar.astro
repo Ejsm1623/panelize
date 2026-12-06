@@ -1,0 +1,55 @@
+---
+import Panel from '../layouts/Panel.astro';
+// Entrada sin contraseña: el correo debe estar invitado (no se crean cuentas
+// nuevas) y Supabase envía un código de 6 dígitos.
+const supabase = Astro.locals.supabase;
+if (!supabase) return Astro.redirect('/configurar');
+if (Astro.locals.usuario) return Astro.redirect('/');
+
+let paso: 'correo' | 'codigo' = 'correo';
+let correo = '';
+let error = '';
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  correo = String(f.get('correo') ?? '').trim().toLowerCase();
+  const accion = f.get('accion');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) {
+    error = 'Revisa tu correo: parece que le falta algo.';
+  } else if (accion === 'enviar') {
+    const { error: e } = await supabase.auth.signInWithOtp({ email: correo, options: { shouldCreateUser: false } });
+    // Mismo mensaje exista o no la cuenta, para no revelar quién es cliente.
+    if (e && e.status === 429) error = 'Pediste muchos códigos seguidos. Espera un minuto y vuelve a intentarlo.';
+    paso = error ? 'correo' : 'codigo';
+  } else if (accion === 'verificar') {
+    const codigo = String(f.get('codigo') ?? '').replace(/\D/g, '');
+    const { error: e } = await supabase.auth.verifyOtp({ email: correo, token: codigo, type: 'email' });
+    if (!e) return Astro.redirect('/');
+    paso = 'codigo';
+    error = 'Ese código no es válido o ya venció. Revisa el último correo o pide uno nuevo.';
+  }
+}
+---
+<Panel titulo="Entrar">
+  <h1>Entra a tu panel</h1>
+  {error && <p class="aviso error" role="alert">{error}</p>}
+  {paso === 'correo' ? (
+    <form method="post" class="tarjeta">
+      <label>Tu correo
+        <input type="email" name="correo" value={correo} autocomplete="email" placeholder="nombre@tunegocio.com" required autofocus />
+      </label>
+      <p class="sutil">Te enviamos un código de 6 dígitos. No necesitas contraseña.</p>
+      <button class="boton" type="submit" name="accion" value="enviar">Enviarme el código</button>
+    </form>
+  ) : (
+    <form method="post" class="tarjeta">
+      <input type="hidden" name="correo" value={correo} />
+      <p>Si <strong>{correo}</strong> tiene acceso, te llegó un código. Revisa también spam.</p>
+      <label>Código
+        <input name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,8}" maxlength="8" placeholder="000000" required autofocus />
+      </label>
+      <button class="boton" type="submit" name="accion" value="verificar">Entrar</button>
+      <button class="boton" style="background:transparent;color:var(--navy-700)" type="submit" name="accion" value="enviar" formnovalidate>Enviar otro código</button>
+    </form>
+  )}
+</Panel>

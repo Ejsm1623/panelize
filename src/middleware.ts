@@ -1,0 +1,28 @@
+import { defineMiddleware } from 'astro:middleware';
+import { crearCliente } from './lib/supabase';
+
+const PUBLICAS = ['/entrar', '/configurar'];
+
+export const onRequest = defineMiddleware(async (ctx, next) => {
+  const cabeceras = new Headers();
+  const supabase = crearCliente(ctx.request, ctx.cookies, cabeceras);
+  ctx.locals.supabase = supabase;
+  ctx.locals.usuario = null;
+
+  const publica = PUBLICAS.some((p) => ctx.url.pathname === p || ctx.url.pathname.startsWith(p + '/'));
+  if (!supabase) {
+    if (!publica) return ctx.redirect('/configurar');
+  } else {
+    // getClaims verifica el token (y lo renueva si está por vencer).
+    const { data } = await supabase.auth.getClaims();
+    const c = data?.claims;
+    if (c?.sub) ctx.locals.usuario = { id: c.sub, email: typeof c.email === 'string' ? c.email : undefined };
+    if (!ctx.locals.usuario && !publica) return ctx.redirect('/entrar');
+  }
+
+  const respuesta = await next();
+  cabeceras.forEach((v, k) => respuesta.headers.set(k, v));
+  // Nada del panel debe quedar en caché compartida.
+  respuesta.headers.set('Cache-Control', 'private, no-store');
+  return respuesta;
+});
