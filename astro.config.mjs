@@ -1,0 +1,19 @@
+// @ts-check
+import { defineConfig, envField } from 'astro/config';
+import vercel from '@astrojs/vercel';
+
+// El panel corre en servidor (login, lectura y guardado). Los sitios de los
+// clientes siguen siendo estáticos: nunca consultan esta app ni la base.
+export default defineConfig({
+  output: 'server',
+  adapter: vercel(),
+  site: 'https://panel.digitizepanama.com',
+  env: {
+    schema: {
+      // Opcionales para que el build pase sin ellas; sin estas variables el
+      // panel muestra un aviso de configuración en vez de fallar.
+      PUBLIC_SUPABASE_URL: envField.string({ context: 'server', access: 'public', optional: true }),
+      PUBLIC_SUPABASE_PUBLISHABLE_KEY: envField.string({ context: 'server', access: 'public', optional: true }),
+    },
+  },
+});

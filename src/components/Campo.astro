@@ -1,0 +1,41 @@
+---
+// Muestra un campo tal como lo entiende el cliente: nada de etiquetas HTML,
+// rutas ni proporciones.
+interface Props { campo: any }
+const { campo } = Astro.props;
+const destino: Record<string, string> = { whatsapp: 'Abre WhatsApp', correo: 'Abre el correo', telefono: 'Llama por teléfono', interno: 'Lleva a otra parte de tu sitio', externo: 'Abre otro sitio' };
+const forma = (p: string | null) => {
+  if (!p) return null;
+  const [w, h] = p.split(':').map(Number);
+  return w / h > 1.15 ? 'Foto horizontal' : w / h < 0.87 ? 'Foto vertical' : 'Foto cuadrada';
+};
+const textoPlano = (v: unknown) => String(v ?? '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+---
+{campo.tipo === 'lista' ? (
+  <div class="campo">
+    <span class="etiqueta">{campo.elementos.length} elementos</span>
+    {campo.elementos.map((sub: any[], i: number) => (
+      <div class="grupo-lista">
+        <strong class="sutil">Elemento {i + 1}</strong>
+        {sub.map((c) => <Astro.self campo={c} />)}
+      </div>
+    ))}
+  </div>
+) : (
+  <div class="campo">
+    <span class="sutil">{campo.etiqueta}{campo.max ? ` · hasta ${campo.max} caracteres` : ''}</span>
+    {campo.tipo === 'imagen' ? (
+      <>
+        <img src={campo.valor} alt={campo.alt || ''} loading="lazy" />
+        {forma(campo.proporcion) && <span class="etiqueta">{forma(campo.proporcion)}</span>}
+      </>
+    ) : campo.tipo === 'enlace' ? (
+      <>
+        <span class="campo-valor">{campo.valor}</span>
+        <span class="etiqueta">{destino[campo.destino] ?? 'Enlace'}</span>
+      </>
+    ) : (
+      <span class="campo-valor">{textoPlano(campo.valor)}</span>
+    )}
+  </div>
+)}

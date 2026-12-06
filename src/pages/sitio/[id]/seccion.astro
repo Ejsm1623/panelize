@@ -1,0 +1,30 @@
+---
+import Panel from '../../../layouts/Panel.astro';
+import Campo from '../../../components/Campo.astro';
+import { cargarSitio, camposDe, nombreRuta } from '../../../lib/sitios';
+const sitio = await cargarSitio(Astro.locals.supabase!, Astro.params.id!);
+if (!sitio) return Astro.redirect('/');
+const ruta = Astro.url.searchParams.get('pagina') ?? '/';
+const id = Astro.url.searchParams.get('s') ?? '';
+// Nivel 2 del escaneo: los campos de una sola sección, bajo demanda.
+let seccion = null;
+let error = '';
+try { seccion = await camposDe(sitio, ruta, id); } catch { error = 'No pudimos leer esta sección ahora. Intenta de nuevo en un momento.'; }
+---
+<Panel titulo={seccion?.nombre ?? 'Sección'}>
+  <a href={`/sitio/${sitio.id}`} class="sutil">← {nombreRuta(ruta)}</a>
+  {error && <p class="aviso error">{error}</p>}
+  {!error && !seccion && <p class="aviso">Esta sección ya no existe en tu sitio.</p>}
+  {seccion && (
+    <>
+      <div>
+        <h1>{seccion.nombre}</h1>
+        {seccion.ayuda && <p class="sutil">{seccion.ayuda}</p>}
+      </div>
+      <p class="aviso">Vista de lectura. La edición llega en la próxima versión del panel.</p>
+      <div class="tarjeta">
+        {seccion.campos.map((c: any) => <Campo campo={c} />)}
+      </div>
+    </>
+  )}
+</Panel>

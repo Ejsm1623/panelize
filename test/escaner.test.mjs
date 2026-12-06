@@ -1,0 +1,41 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { escanear, escanearSecciones, escanearSeccion, aplicar } from '../src/lib/escaner/panelize-core.mjs';
+
+const pagina = (n) => readFileSync(new URL(`./fixtures/digitize-${n}.html`, import.meta.url), 'utf8');
+const esperado = { inicio: 'portada', servicios: 'servicios', proyectos: 'proyectos', nosotros: 'nosotros', contacto: 'contacto' };
+
+for (const [n, tipo] of Object.entries(esperado)) {
+  test(`${n}: una sección estándar y sin avisos`, () => {
+    const s = escanearSecciones(pagina(n));
+    assert.equal(s.length, 1);
+    assert.equal(s[0].id, n);
+    assert.equal(s[0].seccion, tipo);
+    assert.deepEqual(escanear(pagina(n)).avisos, []);
+  });
+}
+
+test('proyectos: 8 tarjetas con nombre; las capturas fijan su proporción', () => {
+  const g = escanearSeccion(pagina('proyectos'), 'proyectos');
+  const lista = g.campos.find((c) => c.tipo === 'lista');
+  assert.equal(lista.elementos.length, 8);
+  const imagenes = lista.elementos.flat().filter((c) => c.tipo === 'imagen');
+  assert.ok(imagenes.length >= 4);
+  for (const item of lista.elementos) assert.ok(item.some((c) => c.tipo === 'titulo'));
+  for (const img of imagenes) assert.equal(img.proporcion, '800:538');
+});
+
+test('lo bloqueado no aparece (formulario, logos, menú)', () => {
+  const todo = JSON.stringify(escanear(pagina('contacto'))) + JSON.stringify(escanear(pagina('inicio')));
+  assert.ok(!todo.includes('Han confiado'));
+  assert.ok(!todo.includes('¿Cómo prefieres hablar?'));
+});
+
+test('aplicar cambia el título sin tocar el resto', () => {
+  const html = pagina('inicio');
+  const nuevo = aplicar(html, { 'inicio/h1': 'Webs que trabajan por tu negocio.' });
+  const r = escanearSeccion(nuevo, 'inicio');
+  assert.equal(r.campos.find((c) => c.clave === 'inicio/h1').valor, 'Webs que trabajan por tu negocio.');
+  assert.equal(r.campos.length, escanearSeccion(html, 'inicio').campos.length);
+});
