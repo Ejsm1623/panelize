@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { escanear, escanearSecciones, escanearSeccion, aplicar } from '../src/lib/escaner/panelize-core.mjs';
+import { escanear, escanearSecciones, escanearSeccion, aplicar, limpiarHtml } from '../src/lib/escaner/panelize-core.mjs';
 
 const pagina = (n) => readFileSync(new URL(`./fixtures/digitize-${n}.html`, import.meta.url), 'utf8');
 const esperado = { inicio: 'portada', servicios: 'servicios', proyectos: 'proyectos', nosotros: 'nosotros', contacto: 'contacto' };
@@ -38,4 +38,17 @@ test('aplicar cambia el título sin tocar el resto', () => {
   const r = escanearSeccion(nuevo, 'inicio');
   assert.equal(r.campos.find((c) => c.clave === 'inicio/h1').valor, 'Webs que trabajan por tu negocio.');
   assert.equal(r.campos.length, escanearSeccion(html, 'inicio').campos.length);
+});
+
+test('un texto con etiquetas se escribe como texto, nunca como código', () => {
+  const html = pagina('inicio');
+  const nuevo = aplicar(html, { 'inicio/p1': 'Hola <script>alert(1)</script> <img src=x onerror=alert(1)>' });
+  assert.ok(!nuevo.includes('<script>alert(1)'));
+  assert.ok(!nuevo.includes('<img src=x'));
+  assert.ok(nuevo.includes('&lt;script&gt;'));
+});
+
+test('el formato permitido solo deja negrita, cursiva y saltos', () => {
+  assert.equal(limpiarHtml('<strong>Hola</strong> <a href="javascript:x">y</a><br/>'), '<strong>Hola</strong> &lt;a href="javascript:x"&gt;y&lt;/a&gt;<br>');
+  assert.equal(limpiarHtml('<b onclick="x">a</b>'), '&lt;b onclick="x"&gt;a</b>');
 });

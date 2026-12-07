@@ -2,7 +2,7 @@ import { defineMiddleware } from 'astro:middleware';
 import { crearCliente } from './lib/supabase';
 import { demoActivo, clienteDemo } from './lib/demo';
 
-const PUBLICAS = ['/entrar', '/configurar'];
+const PUBLICAS = ['/entrar', '/configurar', '/api/publicado'];
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
   if (demoActivo()) {

@@ -36,3 +36,14 @@ Pasos únicos. Las claves nunca van al repositorio ni al chat: solo a Supabase y
 ## 4. Probar
 
 Abre `https://panel.digitizepanama.com`, escribe tu correo, copia el código y entra. Deberías ver tus 5 vistas y, dentro de cada una, sus textos e imágenes.
+
+## 5. Publicar (editar, publicar y deshacer)
+
+1. **Supabase → SQL Editor**: corre `supabase/migrations/0004_publicar.sql`. Crea la lectura de lo publicado, el bucket `medios` para fotos y la regla que deja subir fotos solo a quien edita el sitio.
+2. **Id del sitio**: en Supabase → Table Editor → `sitios`, copia el `id` del sitio.
+3. **Vercel → proyecto del sitio (digitize-panama) → Settings → Git → Deploy Hooks**: crea uno llamado `panelize` para la rama `master` y copia la URL.
+4. **Vercel → proyecto del sitio → Environment Variables**: `PANELIZE_SITIO` = el id del paso 2 (Production). No es secreta.
+5. **Vercel → proyecto `panelize` → Environment Variables**: `PZ_DEPLOY_HOOKS` = `{"<id del sitio>":"<URL del deploy hook>"}` (Production, **Sensitive**). Quien tenga esa URL puede reconstruir el sitio; no la compartas.
+6. Redeploy de ambos proyectos.
+
+Prueba: cambia un texto en el panel, pulsa **Publicar** y en 1 a 2 minutos se ve en el sitio. En **Versiones** puedes volver a una publicación anterior.

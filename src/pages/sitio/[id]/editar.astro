@@ -1,0 +1,157 @@
+---
+// Editor de una página: vista grande del sitio al centro, lo editable a un lado
+// (convención de los editores de tiendas y sitios conocidos). Tocar un elemento
+// en la vista abre su campo. Los cambios se guardan solos como borrador y pasan
+// al sitio al publicar.
+import Panel from '../../../layouts/Panel.astro';
+import CampoEditable from '../../../components/CampoEditable.astro';
+import { Icon } from 'astro-icon/components';
+import { cargarSitio, htmlPublicado, nombreRuta } from '../../../lib/sitios';
+import { borradores, publicaciones, pendientes } from '../../../lib/contenido';
+import { iconoSeccion } from '../../../lib/iconos';
+import { escanear, escanearSecciones } from '../../../lib/escaner/panelize-core.mjs';
+import { SECCIONES } from '../../../lib/escaner/secciones.mjs';
+
+const supabase = Astro.locals.supabase!;
+const sitio = await cargarSitio(supabase, Astro.params.id!);
+if (!sitio) return Astro.redirect('/');
+const ruta = sitio.rutas.includes(Astro.url.searchParams.get('pagina') ?? '/') ? (Astro.url.searchParams.get('pagina') ?? '/') : '/';
+const elegida = Astro.url.searchParams.get('s') ?? '';
+
+let error = '';
+let grupos: any[] = [];
+let resumen: any[] = [];
+try {
+  const html = await htmlPublicado(sitio, ruta);
+  grupos = escanear(html).grupos;
+  resumen = escanearSecciones(html);
+} catch { error = 'No pudimos leer tu sitio ahora. Intenta de nuevo en un momento.'; }
+
+const [todo, historial] = await Promise.all([borradores(supabase, sitio.id), publicaciones(supabase, sitio.id)]);
+const mios = todo[ruta] ?? {};
+// Lo guardado y sin publicar se ve en el editor en lugar de lo publicado.
+const conBorrador = (c: any): any => c.tipo === 'lista'
+  ? { ...c, elementos: c.elementos.map((sub: any[]) => sub.map(conBorrador)) }
+  : (c.clave in mios ? { ...c, valor: mios[c.clave] } : c);
+grupos = grupos.map((g) => ({ ...g, campos: g.campos.map(conBorrador), info: resumen.find((r) => r.id === g.id) }));
+
+const editable = !sitio.activo_hasta || sitio.activo_hasta >= new Date().toISOString().slice(0, 10);
+const sinPublicar = pendientes(todo, historial[0]?.contenido);
+const base = new URL(ruta, sitio.dominio).href;
+const vista = `/sitio/${sitio.id}/vista?pagina=${encodeURIComponent(ruta)}&editar=1`;
+const nombreElemento = (sub: any[], i: number) => {
+  const t = sub.find((c) => c.tipo === 'titulo') ?? sub.find((c) => c.tipo === 'texto');
+  const v = t ? String(t.valor).replace(/<[^>]+>/g, '').trim() : '';
+  return v || `Elemento ${i + 1}`;
+};
+const fecha = (iso: string) => new Intl.DateTimeFormat('es-PA', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'America/Panama' }).format(new Date(iso));
+const titulo = (g: any) => g.info?.etiqueta ?? g.nombre;
+---
+<Panel titulo={`Editar ${nombreRuta(ruta)}`} sinBarra>
+  <div slot="fuera" class="editor" data-editor data-sitio={sitio.id} data-ruta={ruta} data-elegida={elegida} data-editable={String(editable)}>
+    <header class="ed-barra">
+      <a class="ed-volver" href={`/sitio/${sitio.id}?pagina=${encodeURIComponent(ruta)}`} aria-label="Volver a tu sitio"><Icon name="lucide:arrow-left" aria-hidden="true" /></a>
+      <img class="ed-isotipo" src="/marca/digitize-isotipo-on-dark.png" alt="" width="24" height="24" />
+      <label class="ed-pagina">
+        <span class="sr-only">Página</span>
+        <select data-pagina>
+          {sitio.rutas.map((r) => <option value={r} selected={r === ruta}>{nombreRuta(r)}</option>)}
+        </select>
+        <Icon name="lucide:chevrons-up-down" aria-hidden="true" />
+      </label>
+      <div class="ed-dispositivos" role="group" aria-label="Ver como">
+        <button type="button" aria-pressed="true" data-dispositivo="escritorio" title="Escritorio"><Icon name="lucide:monitor" aria-hidden="true" /><span class="sr-only">Escritorio</span></button>
+        <button type="button" aria-pressed="false" data-dispositivo="celular" title="Celular"><Icon name="lucide:smartphone" aria-hidden="true" /><span class="sr-only">Celular</span></button>
+      </div>
+      <span class="ed-estado" data-estado aria-live="polite">{editable ? (sinPublicar ? 'Cambios guardados' : 'Todo publicado') : 'Solo lectura'}</span>
+      <button type="button" class="boton boton-fantasma ed-historial" data-abrir="historial" title="Versiones publicadas"><Icon name="lucide:history" aria-hidden="true" /><span class="ed-texto-largo">Versiones</span></button>
+      {editable && (
+        <button type="button" class="boton ed-publicar" data-publicar disabled={!sinPublicar}>
+          <span>Publicar</span><span class="cuenta" data-pendientes hidden={!sinPublicar}>{sinPublicar}</span>
+        </button>
+      )}
+    </header>
+
+    <aside class="ed-lateral" data-lateral aria-label="Contenido de la página">
+      {!editable && <p class="aviso"><Icon name="lucide:lock" aria-hidden="true" />Tu año de panel terminó. Puedes ver tu contenido; para editar, renueva con Digitize.</p>}
+      {error && <p class="aviso error"><Icon name="lucide:info" aria-hidden="true" />{error}</p>}
+
+      <div class="ed-indice" data-indice>
+        <div class="ed-cabeza">
+          <h1>{nombreRuta(ruta)}</h1>
+          <p class="detalle">Toca una sección aquí o directamente en la página.</p>
+        </div>
+        <ul class="ed-secciones">
+          {grupos.map((g) => (
+            <li>
+              <button type="button" class="ed-seccion" data-ir={g.id}>
+                <span class="icono-caja"><Icon name={iconoSeccion(g.seccion)} aria-hidden="true" /></span>
+                <span><strong>{titulo(g)}</strong><span class="detalle">{g.info?.ayuda ?? g.nombre}</span></span>
+                <Icon name="lucide:chevron-right" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {grupos.map((g) => (
+        <section class="ed-panel" data-panel={g.id} hidden aria-labelledby={`t-${g.id}`}>
+          <div class="ed-cabeza">
+            <button type="button" class="boton boton-texto" data-indice-volver><Icon name="lucide:chevron-left" aria-hidden="true" />Secciones</button>
+            <h1 id={`t-${g.id}`}>{titulo(g)}</h1>
+            {SECCIONES[g.seccion]?.consejo && <p class="detalle">{SECCIONES[g.seccion].consejo}</p>}
+          </div>
+          {g.campos.map((c: any) => c.tipo === 'lista' ? (
+            <div class="ed-lista">
+              <span class="ed-etiqueta"><Icon name="lucide:list" aria-hidden="true" />{c.elementos.length} elementos</span>
+              {c.elementos.map((sub: any[], i: number) => (
+                <details class="ed-elemento" data-elemento={`${c.clave}[${i + 1}]`}>
+                  <summary><span class="numero">{i + 1}</span><span class="ed-elemento-nombre">{nombreElemento(sub, i)}</span><Icon name="lucide:chevron-down" aria-hidden="true" /></summary>
+                  <div class="ed-elemento-campos">{sub.map((x) => <CampoEditable campo={x} base={base} editable={editable} />)}</div>
+                </details>
+              ))}
+            </div>
+          ) : <CampoEditable campo={c} base={base} editable={editable} />)}
+        </section>
+      ))}
+    </aside>
+
+    <main class="ed-lienzo" data-lienzo>
+      <div class="ed-marco" data-marco>
+        <iframe src={vista} title={`Vista previa de ${nombreRuta(ruta)}`} sandbox="allow-scripts" data-vista width="1280" height="800"></iframe>
+      </div>
+    </main>
+
+    <nav class="ed-modo" aria-label="Modo">
+      <button type="button" aria-pressed="true" data-modo="editar"><Icon name="lucide:pencil" aria-hidden="true" />Editar</button>
+      <button type="button" aria-pressed="false" data-modo="ver"><Icon name="lucide:eye" aria-hidden="true" />Ver página</button>
+    </nav>
+
+    <div class="ed-aviso" data-aviso role="status" hidden></div>
+
+    <dialog class="ed-dialogo" data-dialogo="historial" aria-labelledby="h-historial">
+      <div class="ed-dialogo-cabeza"><h2 id="h-historial">Versiones publicadas</h2><button type="button" class="boton boton-texto" data-cerrar aria-label="Cerrar"><Icon name="lucide:x" aria-hidden="true" /></button></div>
+      {editable && (
+        <div class="ed-version actual" data-sin-publicar hidden={!sinPublicar}>
+          <span><strong>Cambios sin publicar</strong><span class="detalle">Guardados en el panel, aún no en tu sitio</span></span>
+          <button type="button" class="boton boton-secundario" data-descartar>Descartar</button>
+        </div>
+      )}
+      {historial.length ? (
+        <ol class="ed-versiones">
+          {historial.map((p, i) => (
+            <li class="ed-version">
+              <span><strong>{i === 0 ? 'En tu sitio ahora' : `Versión del ${fecha(p.publicado_en)}`}</strong><span class="detalle">{i === 0 ? `Publicada el ${fecha(p.publicado_en)}` : 'Puedes volver a ella'}</span></span>
+              {i > 0 && editable && <button type="button" class="boton boton-secundario" data-restaurar={p.id}>Volver a esta</button>}
+            </li>
+          ))}
+        </ol>
+      ) : <p class="detalle">Aún no has publicado cambios. Cuando publiques, aquí podrás volver a una versión anterior.</p>}
+    </dialog>
+  </div>
+</Panel>
+
+<script>
+  import { iniciarEditor } from '../../../lib/editor-cliente';
+  document.addEventListener('astro:page-load', iniciarEditor);
+</script>

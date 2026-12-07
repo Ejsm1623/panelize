@@ -36,7 +36,7 @@ const legible = sitio.dominio.replace(/^https?:\/\//, '');
         <ul class="rejilla">
           {p.secciones.map((s, j) => (
             <li data-entra style={`--i:${j + 2}`}>
-              <a class="tarjeta tarjeta-enlace seccion-tarjeta con-vista" href={`/sitio/${sitio.id}/seccion?pagina=${encodeURIComponent(p.ruta)}&s=${encodeURIComponent(s.id)}`}>
+              <a class="tarjeta tarjeta-enlace seccion-tarjeta con-vista" href={`/sitio/${sitio.id}/editar?pagina=${encodeURIComponent(p.ruta)}&s=${encodeURIComponent(s.id)}`}>
                 <VistaPrevia mini titulo={s.nombre} src={`/sitio/${sitio.id}/vista?pagina=${encodeURIComponent(p.ruta)}&s=${encodeURIComponent(s.id)}&mini=1`} />
                 <span class="icono-caja"><Icon name={iconoSeccion(s.seccion)} aria-hidden="true" /></span>
                 <span class="texto">

@@ -1,0 +1,87 @@
+---
+// Un campo editable del lateral. Solo lenguaje del cliente: nada de etiquetas,
+// rutas ni proporciones. El script del editor lee data-clave, data-tipo y data-parte.
+import { Icon } from 'astro-icon/components';
+import { iconoCampo, destino } from '../lib/iconos';
+interface Props { campo: any; base: string; editable: boolean }
+const { campo, base, editable } = Astro.props;
+const plano = (v: unknown) => String(v ?? '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/[ \t]+/g, ' ').trim();
+const abs = (src: string) => { try { return new URL(src, base).href; } catch { return src; } };
+const forma = (p: string | null) => {
+  if (!p) return null;
+  const [w, h] = p.split(':').map(Number);
+  return { css: `${w} / ${h}`, nombre: w / h > 1.15 ? 'Foto horizontal' : w / h < 0.87 ? 'Foto vertical' : 'Foto cuadrada' };
+};
+const ETIQUETA: Record<string, string> = { titulo: 'Título', texto: 'Texto', 'texto-enriquecido': 'Texto', enlace: 'Botón', imagen: 'Foto', numero: 'Precio o valor', horario: 'Horario', fecha: 'Fecha', video: 'Video' };
+const nombre = campo.etiqueta === 'Cita' || campo.etiqueta === 'Autor o pie' ? campo.etiqueta : campo.etiqueta === 'Título principal' ? 'Título principal' : ETIQUETA[campo.tipo] ?? campo.etiqueta;
+const id = 'c-' + campo.clave.replace(/[^a-z0-9]+/gi, '-');
+const v = campo.valor;
+const tipo = campo.tipo;
+const esTexto = ['titulo', 'texto', 'texto-enriquecido', 'horario', 'fecha'].includes(tipo);
+const txt = esTexto ? plano(v) : '';
+const filas = Math.min(6, Math.max(1, Math.ceil(txt.length / 40)));
+// Botones: el texto siempre; el destino solo si es WhatsApp, correo u otro sitio.
+const enl = tipo === 'enlace' ? { texto: plano(v?.texto ?? v), enlace: String(v?.enlace ?? campo.enlace ?? '') } : null;
+const d = tipo === 'enlace' ? destino(campo.destino) : null;
+const wa = enl && campo.destino === 'whatsapp' ? enl.enlace.match(/^https:\/\/wa\.me\/(\d+)(\?.*)?$/) : null;
+const img = tipo === 'imagen' ? { src: String(v?.src ?? v ?? ''), alt: String(v?.alt ?? campo.alt ?? '') } : null;
+const f = tipo === 'imagen' ? forma(campo.proporcion) : null;
+const max = campo.max ?? null;
+---
+<div class="ed-campo" data-clave={campo.clave} data-tipo={tipo} data-max={max} data-destino={campo.destino} data-ancho={campo.anchoMinimo} data-proporcion={campo.proporcion}>
+  {esTexto && (
+    <>
+      <label class="ed-etiqueta" for={id}><Icon name={iconoCampo(tipo)} aria-hidden="true" />{nombre}</label>
+      <textarea id={id} data-parte="texto" rows={filas} disabled={!editable} class:list={[tipo === 'titulo' && 'es-titulo']}>{txt}</textarea>
+      {max && <div class="ed-medidor detalle" aria-live="polite"><span class="ed-medida" aria-hidden="true"><i style={`--uso:${Math.min(100, Math.round((txt.length / max) * 100))}%`}></i></span><span data-cuenta>{txt.length} de {max}</span></div>}
+    </>
+  )}
+  {enl && (
+    <>
+      <label class="ed-etiqueta" for={id}><Icon name={iconoCampo(tipo)} aria-hidden="true" />Texto del botón</label>
+      <input id={id} data-parte="texto" value={enl.texto} disabled={!editable} />
+      {wa ? (
+        <label class="ed-sub">Número de WhatsApp, con código de país
+          <input data-parte="whatsapp" inputmode="numeric" value={wa[1]} data-extra={wa[2] ?? ''} disabled={!editable} placeholder="50760000000" />
+        </label>
+      ) : campo.destino === 'correo' ? (
+        <label class="ed-sub">Correo que recibe los mensajes
+          <input data-parte="correo" type="email" value={enl.enlace.replace(/^mailto:/, '')} disabled={!editable} placeholder="hola@tunegocio.com" />
+        </label>
+      ) : campo.destino === 'externo' ? (
+        <label class="ed-sub">Dirección a la que lleva
+          <input data-parte="externo" type="url" value={enl.enlace} disabled={!editable} placeholder="https://" />
+        </label>
+      ) : (
+        <span class="chip"><Icon name={`lucide:${d!.icono}`} aria-hidden="true" />{d!.texto}</span>
+      )}
+    </>
+  )}
+  {img && (
+    <>
+      <span class="ed-etiqueta"><Icon name="lucide:image" aria-hidden="true" />{nombre}</span>
+      <div class="ed-foto" style={f ? `--proporcion:${f.css}` : undefined}>
+        <img src={abs(img.src)} alt="" loading="lazy" decoding="async" data-muestra />
+        {f && <span class="chip">{f.nombre}</span>}
+      </div>
+      <input type="hidden" data-parte="src" value={img.src} />
+      {editable && (
+        <label class="boton boton-secundario boton-ancho ed-subir">
+          <Icon name="lucide:upload" aria-hidden="true" /><span data-subir-texto>Cambiar foto</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-subir />
+        </label>
+      )}
+      <label class="ed-sub">Describe la foto en pocas palabras
+        <input data-parte="alt" value={img.alt} disabled={!editable} />
+      </label>
+    </>
+  )}
+  {tipo === 'numero' && (
+    <>
+      <label class="ed-etiqueta" for={id}><Icon name={iconoCampo(tipo)} aria-hidden="true" />{nombre}</label>
+      <input id={id} data-parte="valor" type="number" min="0" step="any" inputmode="decimal" value={v?.valor ?? v} disabled={!editable} />
+    </>
+  )}
+  {tipo === 'video' && <p class="detalle">Para cambiar el video, escríbenos.</p>}
+  <p class="ed-error" role="alert" hidden></p>
+</div>

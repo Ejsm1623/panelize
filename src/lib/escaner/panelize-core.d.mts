@@ -4,3 +4,4 @@ export function escanearSeccion(html: string, id: string): { id: string; nombre:
 export function validar(esquema: any, valores: Record<string, unknown>): Record<string, string[]>;
 export function aplicar(html: string, valores: Record<string, unknown>): string;
 export function anotar(html: string): string;
+export function limpiarHtml(v: string): string;
