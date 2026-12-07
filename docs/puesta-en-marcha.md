@@ -4,7 +4,7 @@ Pasos únicos. Las claves nunca van al repositorio ni al chat: solo a Supabase y
 
 ## 1. Base de datos (Supabase → SQL Editor)
 
-1. Abre **SQL Editor → New query**, pega `supabase/migrations/0001_inicio.sql` y pulsa **Run**. Repite con `0002_permisos.sql`.
+1. Abre **SQL Editor → New query**, pega `supabase/migrations/0001_inicio.sql` y pulsa **Run**. Repite con `0002_permisos.sql` y `0003_dominio_unico.sql`.
 2. En **Authentication → Users → Add user**, crea tu usuario con tu correo.
 3. Abre `supabase/alta-digitize.sql`, cambia `TU_CORREO@ejemplo.com` por tu correo y córrelo.
 
