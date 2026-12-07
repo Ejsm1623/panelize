@@ -1,8 +1,11 @@
 ---
 import '../styles/panel.css';
-interface Props { titulo: string }
-const { titulo } = Astro.props;
+import { ClientRouter } from 'astro:transitions';
+import { Icon } from 'astro-icon/components';
+interface Props { titulo: string; sinBarra?: boolean }
+const { titulo, sinBarra = false } = Astro.props;
 const usuario = Astro.locals.usuario;
+const inicial = usuario?.email?.[0] ?? '·';
 ---
 <!doctype html>
 <html lang="es">
@@ -10,15 +13,28 @@ const usuario = Astro.locals.usuario;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#29375d" />
+    <link rel="icon" href="/marca/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/marca/favicon-180.png" />
+    <link rel="preload" href="/fonts/inter-variable.ttf" as="font" type="font/ttf" crossorigin />
     <title>{titulo} · Panelize</title>
+    <ClientRouter />
   </head>
   <body>
-    <header class="barra">
-      <a href="/">Panelize</a>
-      {usuario && (
-        <form method="post" action="/salir"><button class="boton boton-claro" type="submit">Salir</button></form>
-      )}
-    </header>
-    <main class="contenido"><slot /></main>
+    {!sinBarra && (
+      <header class="barra" transition:persist="barra">
+        <a class="marca" href="/"><img src="/marca/digitize-isotipo-on-dark.png" alt="" width="28" height="28" />Panelize</a>
+        {usuario && (
+          <div class="usuario">
+            <span class="avatar" title={usuario.email} aria-hidden="true">{inicial}</span>
+            <form method="post" action="/salir" data-astro-reload>
+              <button class="boton boton-fantasma" type="submit"><Icon name="lucide:log-out" aria-hidden="true" />Salir</button>
+            </form>
+          </div>
+        )}
+      </header>
+    )}
+    <slot name="fuera" />
+    {!sinBarra && <main class="contenido" transition:animate="fade"><slot /></main>}
   </body>
 </html>

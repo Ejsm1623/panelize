@@ -1,9 +1,13 @@
 ---
 import Panel from '../layouts/Panel.astro';
+import { Icon } from 'astro-icon/components';
 import { configurado } from '../lib/supabase';
 if (configurado) return Astro.redirect('/');
 ---
 <Panel titulo="Falta configurar">
-  <h1>Falta conectar la base de datos</h1>
-  <p class="aviso">El panel todavía no tiene las claves de Supabase. Agrega <code>PUBLIC_SUPABASE_URL</code> y <code>PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> en las variables de entorno de Vercel y vuelve a publicar.</p>
+  <div class="encabezado" data-entra>
+    <h1>Falta conectar la base de datos</h1>
+    <p class="sutil">El panel todavía no tiene las claves de Supabase.</p>
+  </div>
+  <p class="aviso" data-entra style="--i:1"><Icon name="lucide:info" aria-hidden="true" />Conecta la integración de Supabase en Vercel (o agrega SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY) y vuelve a publicar.</p>
 </Panel>
