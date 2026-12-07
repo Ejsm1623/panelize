@@ -26,7 +26,7 @@ Pasos únicos. Las claves nunca van al repositorio ni al chat: solo a Supabase y
 ## 3. Proyecto en Vercel
 
 1. **Add New → Project → Import** el repo `panelize` (framework Astro, se detecta solo).
-2. **Environment Variables** (Production y Preview), desde Supabase → Project Settings → API Keys / Data API:
+2. **Environment Variables**: si conectaste la integración de Supabase en Vercel, ya crea `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` y el panel las usa. Si no, agrega (Production y Preview), desde Supabase → Project Settings → API Keys / Data API:
    - `PUBLIC_SUPABASE_URL` = la URL del proyecto (`https://<ref>.supabase.co`)
    - `PUBLIC_SUPABASE_PUBLISHABLE_KEY` = la clave *publishable* (`sb_publishable_...`)
 

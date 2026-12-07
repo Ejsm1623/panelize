@@ -1,13 +1,16 @@
 import { createServerClient, parseCookieHeader } from '@supabase/ssr';
 import type { AstroCookies } from 'astro';
-import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from 'astro:env/server';
+import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from 'astro:env/server';
 
-export const configurado = Boolean(PUBLIC_SUPABASE_URL && PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+// Acepta los nombres propios o los de la integración de Supabase en Vercel.
+const URL_SUPABASE = PUBLIC_SUPABASE_URL || SUPABASE_URL;
+const CLAVE = PUBLIC_SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY;
+export const configurado = Boolean(URL_SUPABASE && CLAVE);
 
 // Cliente por petición, con la sesión en cookies (patrón de @supabase/ssr para Astro).
 export function crearCliente(request: Request, cookies: AstroCookies, headers: Headers) {
   if (!configurado) return null;
-  return createServerClient(PUBLIC_SUPABASE_URL!, PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+  return createServerClient(URL_SUPABASE!, CLAVE!, {
     cookies: {
       getAll() {
         return parseCookieHeader(request.headers.get('Cookie') ?? '').map(({ name, value }) => ({ name, value: value ?? '' }));
