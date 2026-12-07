@@ -1,9 +1,15 @@
 import { defineMiddleware } from 'astro:middleware';
 import { crearCliente } from './lib/supabase';
+import { demoActivo, clienteDemo } from './lib/demo';
 
 const PUBLICAS = ['/entrar', '/configurar'];
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
+  if (demoActivo()) {
+    ctx.locals.supabase = clienteDemo();
+    ctx.locals.usuario = ctx.url.pathname === '/entrar' ? null : { id: 'demo', email: 'demo@digitizepanama.com' };
+    return next();
+  }
   const cabeceras = new Headers();
   const supabase = crearCliente(ctx.request, ctx.cookies, cabeceras);
   ctx.locals.supabase = supabase;

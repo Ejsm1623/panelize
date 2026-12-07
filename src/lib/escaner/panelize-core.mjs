@@ -300,6 +300,7 @@ export function escanearSecciones(html) {
           id: attr(c, 'id'),
           seccion: tipo,
           estandar: !!e,
+          etiqueta: e?.nombre ?? null,
           nombre: attr(c, 'aria-label') || (ref && limpio(texto(buscarId(doc, ref) || { childNodes: [] }))) || e?.nombre || attr(c, 'id'),
           ayuda: e?.ayuda ?? null,
           consejo: e?.consejo ?? null,
@@ -318,7 +319,7 @@ export function escanearSecciones(html) {
 export function escanearSeccion(html, id) {
   const r = recorrer(parse(html));
   const g = r.grupos.find((x) => x.id === id);
-  return g ? { ...g, avisos: r.avisos.filter((a) => a.startsWith(id)) } : null;
+  return g ? { ...g, etiqueta: SECCIONES[g.seccion]?.nombre ?? null, avisos: r.avisos.filter((a) => a.startsWith(id)) } : null;
 }
 
 /** Valida valores { clave: valor } contra el esquema. Devuelve { clave: [mensajes] }. */

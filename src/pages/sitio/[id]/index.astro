@@ -1,30 +1,94 @@
 ---
 import Panel from '../../../layouts/Panel.astro';
+import { Icon } from 'astro-icon/components';
+import VistaPrevia from '../../../components/VistaPrevia.astro';
 import { cargarSitio, seccionesDe } from '../../../lib/sitios';
+import { iconoPagina, iconoSeccion } from '../../../lib/iconos';
 const sitio = await cargarSitio(Astro.locals.supabase!, Astro.params.id!);
 if (!sitio) return Astro.redirect('/');
 // Nivel 1 del escaneo: solo secciones de cada página.
 const paginas = await seccionesDe(sitio);
+const pedida = Astro.url.searchParams.get('pagina');
+const activa = Math.max(0, paginas.findIndex((p) => p.ruta === pedida));
+const legible = sitio.dominio.replace(/^https?:\/\//, '');
 ---
 <Panel titulo={sitio.nombre}>
-  <div>
+  <div class="encabezado" data-entra>
+    <nav class="migas" aria-label="Ruta"><a href="/"><Icon name="lucide:arrow-left" aria-hidden="true" />Tus sitios</a></nav>
     <h1>{sitio.nombre}</h1>
-    <p class="sutil">Elige qué quieres cambiar.</p>
+    <p class="sutil">Elige una página y luego la parte que quieres cambiar.</p>
+    <a class="boton boton-secundario" style="width:fit-content;margin-top:8px" href={sitio.dominio} target="_blank" rel="noopener"><Icon name="lucide:external-link" aria-hidden="true" />Ver {legible}</a>
   </div>
-  {paginas.map((p) => (
-    <section class="tarjeta" aria-labelledby={`pag-${p.ruta}`}>
-      <h2 id={`pag-${p.ruta}`}>{p.nombre}</h2>
-      {p.error && <p class="aviso error">No pudimos leer esta página ahora. Intenta de nuevo en un momento.</p>}
-      <ul class="lista">
-        {p.secciones.map((s) => (
-          <li>
-            <a class="tarjeta" href={`/sitio/${sitio.id}/seccion?pagina=${encodeURIComponent(p.ruta)}&s=${encodeURIComponent(s.id)}`}>
-              <strong>{s.nombre}</strong>
-              {s.ayuda && <span class="sutil">{s.ayuda}</span>}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  ))}
+
+  <div class="paginas" data-pestanas>
+    <div class="pestanas" role="tablist" aria-label="Páginas del sitio" data-entra style="--i:1">
+      {paginas.map((p, i) => (
+        <button type="button" class="pestana" role="tab" id={`tab-${i}`} aria-controls={`pag-${i}`} aria-selected={i === activa ? 'true' : 'false'} tabindex={i === activa ? 0 : -1} data-ruta={p.ruta}>
+          <Icon name={iconoPagina(p.ruta)} aria-hidden="true" />{p.nombre}<span class="cuenta">{p.secciones.length}</span>
+        </button>
+      ))}
+    </div>
+
+    {paginas.map((p, i) => (
+      <section class="panel-pagina" role="tabpanel" id={`pag-${i}`} aria-labelledby={`tab-${i}`} hidden={i !== activa} style="margin-top:24px">
+        {p.error && <p class="aviso error"><Icon name="lucide:info" aria-hidden="true" />No pudimos leer esta página ahora. Intenta de nuevo en un momento.</p>}
+        {!p.error && !p.secciones.length && <p class="aviso"><Icon name="lucide:info" aria-hidden="true" />Esta página no tiene partes editables.</p>}
+        <ul class="rejilla">
+          {p.secciones.map((s, j) => (
+            <li data-entra style={`--i:${j + 2}`}>
+              <a class="tarjeta tarjeta-enlace seccion-tarjeta con-vista" href={`/sitio/${sitio.id}/seccion?pagina=${encodeURIComponent(p.ruta)}&s=${encodeURIComponent(s.id)}`}>
+                <VistaPrevia mini titulo={s.nombre} src={`/sitio/${sitio.id}/vista?pagina=${encodeURIComponent(p.ruta)}&s=${encodeURIComponent(s.id)}&mini=1`} />
+                <span class="icono-caja"><Icon name={iconoSeccion(s.seccion)} aria-hidden="true" /></span>
+                <span class="texto">
+                  <h2>{s.etiqueta ?? s.nombre}</h2>
+                  <span class="detalle">{s.ayuda ?? s.nombre}</span>
+                </span>
+                <Icon class="ir" name="lucide:chevron-right" aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
 </Panel>
+
+<script>
+  // Pestañas accesibles: clic, flechas del teclado y la página activa en la URL
+  // (al volver de una sección se abre la misma página).
+  function iniciar() {
+    document.querySelectorAll<HTMLElement>('[data-pestanas]').forEach((raiz) => {
+      const tabs = Array.from(raiz.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+      const elegir = (i: number, foco = false) => {
+        tabs.forEach((t, j) => {
+          const panel = document.getElementById(t.getAttribute('aria-controls')!);
+          const sel = j === i;
+          t.setAttribute('aria-selected', String(sel));
+          t.tabIndex = sel ? 0 : -1;
+          if (panel) {
+            panel.hidden = !sel;
+            if (sel) { panel.classList.remove('entrando'); void panel.offsetWidth; panel.classList.add('entrando'); }
+          }
+        });
+        if (foco) tabs[i].focus();
+        tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+        const url = new URL(location.href);
+        url.searchParams.set('pagina', tabs[i].dataset.ruta!);
+        history.replaceState(history.state, '', url);
+      };
+      tabs.forEach((t, i) => {
+        t.addEventListener('click', () => elegir(i));
+        t.addEventListener('keydown', (e) => {
+          const n = tabs.length;
+          if (e.key === 'ArrowRight') elegir((i + 1) % n, true);
+          else if (e.key === 'ArrowLeft') elegir((i - 1 + n) % n, true);
+          else if (e.key === 'Home') elegir(0, true);
+          else if (e.key === 'End') elegir(n - 1, true);
+          else return;
+          e.preventDefault();
+        });
+      });
+    });
+  }
+  document.addEventListener('astro:page-load', iniciar);
+</script>

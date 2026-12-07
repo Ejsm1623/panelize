@@ -1,0 +1,16 @@
+---
+// Motivo de marca: píxeles que flotan despacio. Posiciones fijas (sin azar en el
+// servidor) para que la página no cambie en cada carga.
+interface Props { cantidad?: number; semilla?: number }
+const { cantidad = 14, semilla = 7 } = Astro.props;
+let h = semilla;
+const rnd = () => ((h = (h * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+const pixeles = Array.from({ length: cantidad }, () => ({
+  x: Math.round(rnd() * 100), y: Math.round(rnd() * 100), t: rnd() > 0.7 ? 12 : 6,
+  o: (0.1 + rnd() * 0.3).toFixed(2), d: (7 + rnd() * 6).toFixed(1), r: (-rnd() * 8).toFixed(1),
+  mx: Math.round(rnd() * 24 - 12), my: Math.round(-8 - rnd() * 16),
+}));
+---
+<div class="pixeles" aria-hidden="true">
+  {pixeles.map((p) => <i style={`left:${p.x}%;top:${p.y}%;--t:${p.t}px;--o:${p.o};--d:${p.d}s;--r:${p.r}s;--x:${p.mx}px;--y:${p.my}px`} />)}
+</div>

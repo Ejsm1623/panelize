@@ -1,18 +1,44 @@
 ---
 import Panel from '../layouts/Panel.astro';
+import Pixeles from '../components/Pixeles.astro';
+import { Icon } from 'astro-icon/components';
 const supabase = Astro.locals.supabase!;
 const { data: sitios, error } = await supabase.from('sitios').select('id, nombre, dominio, activo_hasta').order('nombre');
 // Queda en los registros de Vercel para diagnosticar (permisos, reglas).
 if (error) console.error('[sitios]', error.code, error.message);
 if (sitios?.length === 1) return Astro.redirect(`/sitio/${sitios[0].id}`);
+const hoy = new Date().toISOString().slice(0, 10);
+const legible = (d: string) => d.replace(/^https?:\/\//, '');
+const fecha = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric' });
 ---
 <Panel titulo="Tus sitios">
-  <h1>Tus sitios</h1>
-  {error && <p class="aviso error">No pudimos cargar tus sitios. Intenta de nuevo en un momento.</p>}
-  {!error && !sitios?.length && <p class="aviso">Tu cuenta todavía no tiene sitios asignados. Escríbenos y lo activamos.</p>}
-  <ul class="lista">
-    {sitios?.map((s) => (
-      <li><a class="tarjeta" href={`/sitio/${s.id}`}><h2>{s.nombre}</h2></a></li>
-    ))}
+  <div class="encabezado" data-entra>
+    <h1>Tus sitios</h1>
+    <p class="sutil">Elige el sitio que quieres actualizar.</p>
+  </div>
+  {error && <p class="aviso error" data-entra><Icon name="lucide:info" aria-hidden="true" />No pudimos cargar tus sitios. Intenta de nuevo en un momento.</p>}
+  {!error && !sitios?.length && <p class="aviso" data-entra><Icon name="lucide:info" aria-hidden="true" />Tu cuenta todavía no tiene sitios asignados. Escríbenos y lo activamos.</p>}
+  <ul class="rejilla">
+    {sitios?.map((s, i) => {
+      const activo = !s.activo_hasta || s.activo_hasta >= hoy;
+      return (
+        <li data-entra style={`--i:${i + 1}`}>
+          <a class="tarjeta tarjeta-enlace sitio-tarjeta" href={`/sitio/${s.id}`}>
+            <div class="sitio-portada" aria-hidden="true">
+              <Pixeles cantidad={10} semilla={i + 11} />
+              <img src="/marca/digitize-isotipo.png" alt="" width="56" height="56" />
+            </div>
+            <div class="sitio-cuerpo">
+              <h2>{s.nombre}</h2>
+              <p class="detalle">{legible(s.dominio)}</p>
+              {activo
+                ? <span class="chip chip-ok"><Icon name="lucide:circle-check" aria-hidden="true" />{s.activo_hasta ? `Editable hasta el ${fecha(s.activo_hasta)}` : 'Editable'}</span>
+                : <span class="chip chip-pausa"><Icon name="lucide:lock" aria-hidden="true" />Solo lectura: renueva para editar</span>}
+              <Icon class="ir" name="lucide:arrow-right" aria-hidden="true" />
+            </div>
+          </a>
+        </li>
+      );
+    })}
   </ul>
 </Panel>

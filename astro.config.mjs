@@ -1,12 +1,14 @@
 // @ts-check
 import { defineConfig, envField } from 'astro/config';
 import vercel from '@astrojs/vercel';
+import icon from 'astro-icon';
 
 // El panel corre en servidor (login, lectura y guardado). Los sitios de los
 // clientes siguen siendo estáticos: nunca consultan esta app ni la base.
 export default defineConfig({
   output: 'server',
   adapter: vercel(),
+  integrations: [icon({ include: { lucide: ['*'] } })],
   site: 'https://panel.digitizepanama.com',
   env: {
     schema: {

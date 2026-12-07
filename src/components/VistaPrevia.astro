@@ -1,0 +1,70 @@
+---
+// Vista previa en vivo de una página del sitio, escalada para caber en su caja.
+// mini: miniatura para tarjetas (sin interacción). Si no: con selector celular/escritorio.
+import { Icon } from 'astro-icon/components';
+interface Props { src: string; titulo: string; mini?: boolean }
+const { src, titulo, mini = false } = Astro.props;
+---
+{mini ? (
+  <div class="vista vista-mini" data-vista data-ancho="1280" aria-hidden="true">
+    <iframe src={src} title="" tabindex="-1" loading="lazy" sandbox="allow-scripts" width="1280" height="800"></iframe>
+  </div>
+) : (
+  <figure class="vista-marco" data-vista-marco>
+    <div class="vista-barra">
+      <span class="campo-tipo"><Icon name="lucide:eye" aria-hidden="true" />Vista previa</span>
+      <div class="dispositivos" role="group" aria-label="Ver como">
+        <button type="button" class="pestana" aria-pressed="true" data-ancho-boton="1280"><Icon name="lucide:monitor" aria-hidden="true" /><span>Escritorio</span></button>
+        <button type="button" class="pestana" aria-pressed="false" data-ancho-boton="390"><Icon name="lucide:smartphone" aria-hidden="true" /><span>Celular</span></button>
+      </div>
+    </div>
+    <div class="vista" data-vista data-ancho="1280">
+      <iframe src={src} title={`Vista previa: ${titulo}`} loading="lazy" sandbox="allow-scripts" width="1280" height="800"></iframe>
+    </div>
+  </figure>
+)}
+
+<script>
+  // Escala el iframe (ancho real 1280 o 390) al ancho de su caja.
+  function ajustar(caja: HTMLElement) {
+    const ancho = Number(caja.dataset.ancho);
+    const iframe = caja.querySelector('iframe')!;
+    const celular = ancho === 390;
+    const alto = celular ? 844 : 800;
+    // El celular se limita en alto (~560 px) y se centra; el escritorio usa todo el ancho.
+    const disponible = (caja.parentElement?.clientWidth ?? caja.clientWidth);
+    const escala = celular
+      ? Math.min(1, disponible / ancho, 560 / alto)
+      : Math.min(1, caja.clientWidth / ancho);
+    caja.style.width = celular ? ancho * escala + 'px' : '';
+    iframe.style.width = ancho + 'px';
+    iframe.style.height = alto + 'px';
+    iframe.style.transform = `scale(${escala})`;
+    caja.style.height = alto * escala + 'px';
+  }
+  function iniciar() {
+    const cajas = document.querySelectorAll<HTMLElement>('[data-vista]');
+    const ro = new ResizeObserver(() => cajas.forEach(ajustar));
+    cajas.forEach((c) => { ajustar(c); ro.observe(c); if (c.parentElement) ro.observe(c.parentElement); });
+    document.querySelectorAll<HTMLElement>('[data-vista-marco]').forEach((marco) => {
+      const caja = marco.querySelector<HTMLElement>('[data-vista]')!;
+      marco.querySelectorAll<HTMLButtonElement>('[data-ancho-boton]').forEach((b, _, todos) => {
+        b.addEventListener('click', () => {
+          todos.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          caja.dataset.ancho = b.dataset.anchoBoton!;
+          caja.classList.toggle('es-celular', b.dataset.anchoBoton === '390');
+          ajustar(caja);
+        });
+      });
+    });
+    // Al pasar o tocar un campo, se resalta en la vista previa.
+    const frame = document.querySelector<HTMLIFrameElement>('[data-vista-marco] iframe');
+    document.querySelectorAll<HTMLElement>('[data-clave]').forEach((c) => {
+      const avisar = () => frame?.contentWindow?.postMessage({ pzCampo: c.dataset.clave }, '*');
+      c.addEventListener('mouseenter', avisar);
+      c.addEventListener('focusin', avisar);
+      c.addEventListener('click', avisar);
+    });
+  }
+  document.addEventListener('astro:page-load', iniciar);
+</script>

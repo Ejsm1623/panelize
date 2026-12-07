@@ -1,7 +1,10 @@
 ---
 import Panel from '../../../layouts/Panel.astro';
 import Campo from '../../../components/Campo.astro';
+import VistaPrevia from '../../../components/VistaPrevia.astro';
+import { Icon } from 'astro-icon/components';
 import { cargarSitio, camposDe, nombreRuta } from '../../../lib/sitios';
+import { iconoSeccion } from '../../../lib/iconos';
 const sitio = await cargarSitio(Astro.locals.supabase!, Astro.params.id!);
 if (!sitio) return Astro.redirect('/');
 const ruta = Astro.url.searchParams.get('pagina') ?? '/';
@@ -10,20 +13,59 @@ const id = Astro.url.searchParams.get('s') ?? '';
 let seccion = null;
 let error = '';
 try { seccion = await camposDe(sitio, ruta, id); } catch { error = 'No pudimos leer esta sección ahora. Intenta de nuevo en un momento.'; }
+const base = new URL(ruta, sitio.dominio).href;
+const volver = `/sitio/${sitio.id}?pagina=${encodeURIComponent(ruta)}`;
+// Nombre corto de cada elemento de una lista: su primer título o texto.
+const nombreElemento = (sub: any[], i: number) => {
+  const t = sub.find((c) => c.tipo === 'titulo') ?? sub.find((c) => c.tipo === 'texto');
+  return t ? String(t.valor).replace(/<[^>]+>/g, '').trim() : `Elemento ${i + 1}`;
+};
+let n = 0;
 ---
-<Panel titulo={seccion?.nombre ?? 'Sección'}>
-  <a href={`/sitio/${sitio.id}`} class="sutil">← {nombreRuta(ruta)}</a>
-  {error && <p class="aviso error">{error}</p>}
-  {!error && !seccion && <p class="aviso">Esta sección ya no existe en tu sitio.</p>}
+<Panel titulo={seccion?.etiqueta ?? seccion?.nombre ?? 'Sección'}>
+  <div class="encabezado" data-entra>
+    <nav class="migas" aria-label="Ruta">
+      <a href="/">Tus sitios</a><Icon name="lucide:chevron-right" aria-hidden="true" />
+      <a href={volver}>{sitio.nombre} · {nombreRuta(ruta)}</a>
+    </nav>
+    {seccion ? (
+      <div style="display:flex;gap:16px;align-items:center">
+        <span class="icono-caja"><Icon name={iconoSeccion(seccion.seccion)} aria-hidden="true" /></span>
+        <h1>{seccion.etiqueta ?? seccion.nombre}</h1>
+      </div>
+    ) : <h1>Sección</h1>}
+    {seccion?.ayuda && <p class="sutil">{seccion.ayuda}</p>}
+  </div>
+
+  {error && <p class="aviso error" data-entra><Icon name="lucide:info" aria-hidden="true" />{error}</p>}
+  {!error && !seccion && <p class="aviso" data-entra><Icon name="lucide:info" aria-hidden="true" />Esta sección ya no existe en tu sitio.</p>}
   {seccion && (
     <>
-      <div>
-        <h1>{seccion.nombre}</h1>
-        {seccion.ayuda && <p class="sutil">{seccion.ayuda}</p>}
+      <p class="aviso" data-entra style="--i:1"><Icon name="lucide:info" aria-hidden="true" />Pasa o toca un campo para ubicarlo en la vista previa. Muy pronto podrás editarlo aquí mismo y ver el cambio antes de publicar.</p>
+      <div class="diseno-seccion">
+      <div class="columna-vista" data-entra style="--i:2"><VistaPrevia titulo={seccion.nombre} src={`/sitio/${sitio.id}/vista?pagina=${encodeURIComponent(ruta)}&s=${encodeURIComponent(id)}`} /></div>
+      <div class="campos">
+        {seccion.campos.map((c: any) => c.tipo === 'lista' ? (
+          <section class="lista-bloque" data-entra style={`--i:${Math.min(++n + 1, 8)}`} aria-label={`Lista de ${c.elementos.length} elementos`}>
+            <div class="lista-cabeza">
+              <span class="campo-tipo"><Icon name="lucide:list" aria-hidden="true" />{c.elementos.length} elementos</span>
+              {c.elementos.length > 1 && <span class="detalle">Desliza para ver todos</span>}
+            </div>
+            <ol class="carrusel">
+              {c.elementos.map((sub: any[], i: number) => (
+                <li>
+                  <article class="tarjeta elemento">
+                    <span class="numero">{i + 1} · {nombreElemento(sub, i)}</span>
+                    {sub.map((x) => <Campo campo={x} base={base} compacto />)}
+                  </article>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : (
+          <div data-entra style={`--i:${Math.min(++n + 1, 8)}`}><Campo campo={c} base={base} /></div>
+        ))}
       </div>
-      <p class="aviso">Vista de lectura. La edición llega en la próxima versión del panel.</p>
-      <div class="tarjeta">
-        {seccion.campos.map((c: any) => <Campo campo={c} />)}
       </div>
     </>
   )}
