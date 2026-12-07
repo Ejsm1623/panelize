@@ -14,6 +14,9 @@ export default defineConfig({
       // panel muestra un aviso de configuración en vez de fallar.
       PUBLIC_SUPABASE_URL: envField.string({ context: 'server', access: 'public', optional: true }),
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: envField.string({ context: 'server', access: 'public', optional: true }),
+      // Nombres que crea la integración de Supabase en Vercel.
+      SUPABASE_URL: envField.string({ context: 'server', access: 'public', optional: true }),
+      SUPABASE_PUBLISHABLE_KEY: envField.string({ context: 'server', access: 'public', optional: true }),
     },
   },
 });
