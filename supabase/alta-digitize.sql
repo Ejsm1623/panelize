@@ -8,4 +8,5 @@ with s as (
   returning id
 )
 insert into public.miembros (sitio_id, usuario_id, rol)
-select s.id, u.id, 'dueno' from s, auth.users u where u.email = 'TU_CORREO@ejemplo.com';
+select s.id, u.id, 'dueno' from s, auth.users u where lower(u.email) = lower('TU_CORREO@ejemplo.com')
+on conflict (sitio_id, usuario_id) do nothing;

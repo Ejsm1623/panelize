@@ -2,6 +2,8 @@
 import Panel from '../layouts/Panel.astro';
 const supabase = Astro.locals.supabase!;
 const { data: sitios, error } = await supabase.from('sitios').select('id, nombre, dominio, activo_hasta').order('nombre');
+// Queda en los registros de Vercel para diagnosticar (permisos, reglas).
+if (error) console.error('[sitios]', error.code, error.message);
 if (sitios?.length === 1) return Astro.redirect(`/sitio/${sitios[0].id}`);
 ---
 <Panel titulo="Tus sitios">
