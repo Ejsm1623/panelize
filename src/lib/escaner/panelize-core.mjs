@@ -26,8 +26,14 @@ const ponerTexto = (n, v) => {
   const antes = hijos.slice(0, i).filter((c) => c.tagName && esAdorno(c));
   n.childNodes = [...antes, nuevo, ...quedan.filter((c) => !antes.includes(c))];
 };
+// Texto con formato: solo negrita, cursiva y salto de línea, sin atributos.
+// Todo lo demás se escapa, así un valor nunca inyecta código en el sitio.
+export const limpiarHtml = (v = '') => String(v)
+  .replace(/&(?![a-z]+;|#\d+;)/gi, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/&lt;(\/?)(strong|em|b|i)&gt;/gi, (_, c, t) => `<${c}${t.toLowerCase()}>`)
+  .replace(/&lt;br\s*\/?&gt;/gi, '<br>');
 const ponerHtml = (n, v) => {
-  const body = parse(`<body>${v}</body>`).childNodes[1].childNodes[1];
+  const body = parse(`<body>${limpiarHtml(v)}</body>`).childNodes[1].childNodes[1];
   n.childNodes = body.childNodes.map((c) => ((c.parentNode = n), c));
 };
 const limitePorDefecto = (s) => Math.max(20, Math.ceil(limpio(s).length * 1.5));
@@ -83,7 +89,8 @@ class Texto extends TipoCampo {
     const largo = limpio(String(v).replace(/<[^>]+>/g, '')).length;
     return largo > c.max ? [`${c.etiqueta}: tiene ${largo} caracteres y caben ${c.max}. Si necesitas decir más, pídenos otra sección.`] : [];
   }
-  aplicar(n, v) { /<[a-z]/i.test(v) ? ponerHtml(n, v) : ponerTexto(n, v); }
+  // Solo un texto que ya tenía formato acepta formato; el resto se escribe como texto.
+  aplicar(n, v) { elementos(n).some((c) => !esAdorno(c)) && /<[a-z]/i.test(v) ? ponerHtml(n, v) : ponerTexto(n, v); }
 }
 
 class Enlace extends TipoCampo {

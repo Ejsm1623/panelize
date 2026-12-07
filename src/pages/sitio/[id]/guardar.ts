@@ -1,0 +1,28 @@
+import type { APIRoute } from 'astro';
+import { cargarSitio, htmlPublicado } from '../../../lib/sitios';
+import { revisar, borradores, publicaciones, pendientes } from '../../../lib/contenido';
+import { json } from '../../../lib/publicar';
+
+// Guarda borradores { ruta, valores: { clave: valor } }. No publica.
+export const POST: APIRoute = async ({ params, request, locals }) => {
+  const sitio = await cargarSitio(locals.supabase!, params.id!);
+  if (!sitio) return json({ error: 'No encontrado' }, 404);
+  let cuerpo: { ruta?: string; valores?: Record<string, unknown> };
+  try { cuerpo = await request.json(); } catch { return json({ error: 'Datos inválidos' }, 400); }
+  const ruta = String(cuerpo.ruta ?? '');
+  if (!sitio.rutas.includes(ruta) || typeof cuerpo.valores !== 'object' || !cuerpo.valores) return json({ error: 'Datos inválidos' }, 400);
+  let html: string;
+  try { html = await htmlPublicado(sitio, ruta); } catch { return json({ error: 'No pudimos leer tu sitio ahora. Intenta de nuevo.' }, 502); }
+
+  const { limpios, errores } = revisar(sitio, html, cuerpo.valores);
+  const filas = Object.entries(limpios).map(([clave, valor]) => ({ sitio_id: sitio.id, ruta, clave, valor, actualizado_en: new Date().toISOString() }));
+  if (filas.length) {
+    const { error } = await locals.supabase!.from('contenidos').upsert(filas, { onConflict: 'sitio_id,ruta,clave' });
+    if (error) {
+      console.error('[guardar]', error.code, error.message);
+      return json({ error: error.code === '42501' ? 'Tu panel está en solo lectura. Renueva para seguir editando.' : 'No se pudo guardar. Intenta de nuevo.' }, 403);
+    }
+  }
+  const [todo, [ultima]] = await Promise.all([borradores(locals.supabase!, sitio.id), publicaciones(locals.supabase!, sitio.id, 1)]);
+  return json({ guardados: Object.keys(limpios), errores, pendientes: pendientes(todo, ultima?.contenido) });
+};

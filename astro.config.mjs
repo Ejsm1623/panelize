@@ -19,6 +19,9 @@ export default defineConfig({
       // Nombres que crea la integración de Supabase en Vercel.
       SUPABASE_URL: envField.string({ context: 'server', access: 'public', optional: true }),
       SUPABASE_PUBLISHABLE_KEY: envField.string({ context: 'server', access: 'public', optional: true }),
+      // JSON { "<id del sitio>": "<URL del deploy hook de Vercel>" }. Secreto: quien
+      // tenga la URL puede reconstruir el sitio. Sin él, publicar guarda pero no reconstruye.
+      PZ_DEPLOY_HOOKS: envField.string({ context: 'server', access: 'secret', optional: true }),
     },
   },
 });

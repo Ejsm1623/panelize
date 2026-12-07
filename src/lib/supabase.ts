@@ -3,7 +3,7 @@ import type { AstroCookies } from 'astro';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from 'astro:env/server';
 
 // Acepta los nombres propios o los de la integración de Supabase en Vercel.
-const URL_SUPABASE = PUBLIC_SUPABASE_URL || SUPABASE_URL;
+export const URL_SUPABASE = PUBLIC_SUPABASE_URL || SUPABASE_URL;
 const CLAVE = PUBLIC_SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY;
 export const configurado = Boolean(URL_SUPABASE && CLAVE);
 
