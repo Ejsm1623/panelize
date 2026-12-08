@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { cargarSitio, htmlPublicado } from '../../../lib/sitios';
 import { revisar, borradores, publicaciones, pendientes } from '../../../lib/contenido';
-import { json } from '../../../lib/publicar';
+import { json, mensajeError } from '../../../lib/publicar';
 
 // Guarda borradores { ruta, valores: { clave: valor } }. No publica.
 export const POST: APIRoute = async ({ params, request, locals }) => {
@@ -20,7 +20,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     const { error } = await locals.supabase!.from('contenidos').upsert(filas, { onConflict: 'sitio_id,ruta,clave' });
     if (error) {
       console.error('[guardar]', error.code, error.message);
-      return json({ error: error.code === '42501' ? 'Tu panel está en solo lectura. Renueva para seguir editando.' : 'No se pudo guardar. Intenta de nuevo.' }, 403);
+      return json({ error: mensajeError(error) }, error.code === 'P0001' ? 429 : 403);
     }
   }
   const [todo, [ultima]] = await Promise.all([borradores(locals.supabase!, sitio.id), publicaciones(locals.supabase!, sitio.id, 1)]);

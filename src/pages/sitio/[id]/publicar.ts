@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { cargarSitio } from '../../../lib/sitios';
 import { borradores, publicaciones, type Contenido } from '../../../lib/contenido';
-import { json, reconstruir } from '../../../lib/publicar';
+import { json, reconstruir, mensajeError } from '../../../lib/publicar';
 
 // accion: "publicar" (lo guardado pasa al sitio), "descartar" (vuelve a lo
 // último publicado) o "restaurar" (vuelve a una publicación anterior y la publica).
@@ -25,9 +25,9 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     if (error) return { error };
     return { reconstruido: await reconstruir(sitio.id) };
   };
-  const fallo = (e: { code?: string; message?: string }) => {
+  const fallo = (e: { code?: string; message?: string; details?: string }) => {
     console.error('[publicar]', e.code, e.message);
-    return json({ error: e.code === '42501' ? 'Tu panel está en solo lectura. Renueva para seguir editando.' : 'No se pudo completar. Intenta de nuevo.' }, 403);
+    return json({ error: mensajeError(e) }, e.code === 'P0001' ? 429 : 403);
   };
 
   if (cuerpo.accion === 'publicar') {
@@ -43,10 +43,11 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     const lista = await publicaciones(supabase, sitio.id, 20);
     const elegida = lista.find((p) => p.id === Number(cuerpo.id));
     if (!elegida) return json({ error: 'Esa versión ya no está disponible.' }, 404);
-    const e = await reemplazarBorradores(elegida.contenido);
-    if (e) return fallo(e);
+    // Primero publicar (puede chocar con el límite del día) y luego alinear los borradores.
     const r = await publicar(elegida.contenido);
-    return r.error ? fallo(r.error) : json({ ok: true, reconstruido: r.reconstruido });
+    if (r.error) return fallo(r.error);
+    const e = await reemplazarBorradores(elegida.contenido);
+    return e ? fallo(e) : json({ ok: true, reconstruido: r.reconstruido });
   }
   return json({ error: 'Acción desconocida' }, 400);
 };

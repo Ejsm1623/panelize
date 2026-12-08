@@ -50,7 +50,7 @@ const titulo = (g: any) => g.info?.etiqueta ?? g.nombre;
 <Panel titulo={`Editar ${nombreRuta(ruta)}`} sinBarra>
   <div slot="fuera" class="editor" data-editor data-sitio={sitio.id} data-ruta={ruta} data-elegida={elegida} data-editable={String(editable)}>
     <header class="ed-barra">
-      <a class="ed-volver" href={`/sitio/${sitio.id}?pagina=${encodeURIComponent(ruta)}`} aria-label="Volver a tu sitio"><Icon name="lucide:arrow-left" aria-hidden="true" /></a>
+      <a class="ed-volver" href={`/?s=${sitio.id}`} aria-label="Volver a tus sitios"><Icon name="lucide:arrow-left" aria-hidden="true" /></a>
       <img class="ed-isotipo" src="/marca/digitize-isotipo-on-dark.png" alt="" width="24" height="24" />
       <label class="ed-pagina">
         <span class="sr-only">Página</span>
@@ -115,6 +115,8 @@ const titulo = (g: any) => g.info?.etiqueta ?? g.nombre;
         </section>
       ))}
     </aside>
+
+    <div class="ed-divisor" data-divisor role="separator" tabindex="0" aria-orientation="vertical" aria-label="Ancho del panel de edición" aria-valuemin="320" aria-valuemax="640" aria-valuenow="400" title="Arrastra para cambiar el ancho"></div>
 
     <main class="ed-lienzo" data-lienzo>
       <div class="ed-marco" data-marco>

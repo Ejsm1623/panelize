@@ -1,44 +1,78 @@
 ---
+// Inicio del cliente en pantalla dividida: sus sitios a la izquierda; a la
+// derecha, la vista del sitio elegido, lo que lleva usado de su plan y el botón
+// para editarlo.
 import Panel from '../layouts/Panel.astro';
-import Pixeles from '../components/Pixeles.astro';
+import VistaPrevia from '../components/VistaPrevia.astro';
 import { Icon } from 'astro-icon/components';
 const supabase = Astro.locals.supabase!;
 const { data: sitios, error } = await supabase.from('sitios').select('id, nombre, dominio, activo_hasta').order('nombre');
 // Queda en los registros de Vercel para diagnosticar (permisos, reglas).
 if (error) console.error('[sitios]', error.code, error.message);
-if (sitios?.length === 1) return Astro.redirect(`/sitio/${sitios[0].id}`);
 const hoy = new Date().toISOString().slice(0, 10);
 const legible = (d: string) => d.replace(/^https?:\/\//, '');
 const fecha = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric' });
+const elegido = sitios?.find((s) => s.id === Astro.url.searchParams.get('s')) ?? sitios?.[0];
+const activo = (s: { activo_hasta: string | null }) => !s.activo_hasta || s.activo_hasta >= hoy;
+const { data: uso } = elegido ? await supabase.rpc('uso', { sitio: elegido.id }) : { data: null };
+const usos = uso ? [
+  { nombre: 'Publicaciones hoy', usado: uso.publicaciones_hoy, max: uso.max_publicaciones, unidad: '' },
+  { nombre: 'Fotos', usado: uso.fotos, max: uso.max_fotos, unidad: '' },
+  { nombre: 'Espacio para fotos', usado: Number(uso.almacenamiento_mb), max: uso.max_almacenamiento_mb, unidad: ' MB' },
+] : [];
 ---
-<Panel titulo="Tus sitios">
-  <div class="encabezado" data-entra>
-    <h1>Tus sitios</h1>
-    <p class="sutil">Elige el sitio que quieres actualizar.</p>
-  </div>
-  {error && <p class="aviso error" data-entra><Icon name="lucide:info" aria-hidden="true" />No pudimos cargar tus sitios. Intenta de nuevo en un momento.</p>}
-  {!error && !sitios?.length && <p class="aviso" data-entra><Icon name="lucide:info" aria-hidden="true" />Tu cuenta todavía no tiene sitios asignados. Escríbenos y lo activamos.</p>}
-  <ul class="rejilla">
-    {sitios?.map((s, i) => {
-      const activo = !s.activo_hasta || s.activo_hasta >= hoy;
-      return (
-        <li data-entra style={`--i:${i + 1}`}>
-          <a class="tarjeta tarjeta-enlace sitio-tarjeta" href={`/sitio/${s.id}`}>
-            <div class="sitio-portada" aria-hidden="true">
-              <Pixeles cantidad={10} semilla={i + 11} />
-              <img src="/marca/digitize-isotipo.png" alt="" width="56" height="56" />
-            </div>
-            <div class="sitio-cuerpo">
-              <h2>{s.nombre}</h2>
-              <p class="detalle">{legible(s.dominio)}</p>
-              {activo
-                ? <span class="chip chip-ok"><Icon name="lucide:circle-check" aria-hidden="true" />{s.activo_hasta ? `Editable hasta el ${fecha(s.activo_hasta)}` : 'Editable'}</span>
+<Panel titulo="Tus sitios" sinBarra={false}>
+  <div class="dividida" slot="fuera">
+    <aside class="dividida-lado" aria-labelledby="t-sitios">
+      <div class="encabezado" data-entra>
+        <h1 id="t-sitios">Tus sitios</h1>
+        <p class="sutil">Elige el sitio que quieres actualizar.</p>
+      </div>
+      {error && <p class="aviso error"><Icon name="lucide:info" aria-hidden="true" />No pudimos cargar tus sitios. Intenta de nuevo en un momento.</p>}
+      {!error && !sitios?.length && <p class="aviso"><Icon name="lucide:info" aria-hidden="true" />Tu cuenta todavía no tiene sitios asignados. Escríbenos y lo activamos.</p>}
+      <ul class="lista-sel">
+        {sitios?.map((s, i) => (
+          <li data-entra style={`--i:${i + 1}`}>
+            <a class="item-sel" href={`/?s=${s.id}`} aria-current={s.id === elegido?.id ? 'true' : undefined}>
+              <span class="icono-caja"><Icon name="lucide:globe" aria-hidden="true" /></span>
+              <span><strong>{s.nombre}</strong><span class="detalle">{legible(s.dominio)}</span></span>
+              {activo(s) ? <Icon name="lucide:chevron-right" aria-hidden="true" /> : <Icon name="lucide:lock" aria-hidden="true" />}
+            </a>
+          </li>
+        ))}
+      </ul>
+      {elegido && usos.length > 0 && (
+        <section class="usos" aria-labelledby="t-uso" data-entra style="--i:3">
+          <h2 id="t-uso">Tu plan</h2>
+          {usos.map((u) => {
+            const pct = u.max ? Math.min(100, Math.round((u.usado / u.max) * 100)) : 0;
+            return (
+              <div class:list={['uso', pct >= 80 && 'casi']}>
+                <div class="uso-fila"><strong>{u.nombre}</strong><span>{u.usado}{u.unidad} de {u.max}{u.unidad}</span></div>
+                <div class="medidor-barra"><span style={`--uso:${pct}%`}></span></div>
+              </div>
+            );
+          })}
+          <p class="detalle">Las publicaciones del día se renuevan a medianoche. Si necesitas más, escríbenos.</p>
+        </section>
+      )}
+    </aside>
+
+    <main class="dividida-principal" transition:animate="fade">
+      {elegido && (
+        <section class="vista-grande" aria-labelledby="t-elegido">
+          <div class="lado-cabeza">
+            <div class="encabezado">
+              <h2 id="t-elegido">{elegido.nombre}</h2>
+              {activo(elegido)
+                ? <span class="chip chip-ok"><Icon name="lucide:circle-check" aria-hidden="true" />{elegido.activo_hasta ? `Editable hasta el ${fecha(elegido.activo_hasta)}` : 'Editable'}</span>
                 : <span class="chip chip-pausa"><Icon name="lucide:lock" aria-hidden="true" />Solo lectura: renueva para editar</span>}
-              <Icon class="ir" name="lucide:arrow-right" aria-hidden="true" />
             </div>
-          </a>
-        </li>
-      );
-    })}
-  </ul>
+            <a class="boton" href={`/sitio/${elegido.id}/editar`}><Icon name="lucide:square-pen" aria-hidden="true" />{activo(elegido) ? 'Editar sitio' : 'Ver contenido'}</a>
+          </div>
+          <VistaPrevia titulo={elegido.nombre} src={`/sitio/${elegido.id}/vista?pagina=%2F`} />
+        </section>
+      )}
+    </main>
+  </div>
 </Panel>

@@ -47,3 +47,13 @@ Abre `https://panel.digitizepanama.com`, escribe tu correo, copia el código y e
 6. Redeploy de ambos proyectos.
 
 Prueba: cambia un texto en el panel, pulsa **Publicar** y en 1 a 2 minutos se ve en el sitio. En **Versiones** puedes volver a una publicación anterior.
+
+## 6. Automático desde la versión 0005
+
+- **Migraciones**: el build de producción en Vercel corre `scripts/migrar.mjs` con `POSTGRES_URL_NON_POOLING` (lo pone la integración de Supabase). Aplica en orden los `.sql` pendientes de `supabase/migrations/` y los anota en `public._migraciones`. Si una falla, el build falla y queda la versión anterior. Ya no hay que pegar SQL a mano.
+- **Clientes (solo Digitize)**: entra a `/admin` con un correo listado en `PZ_ADMINS` (variable sensible del proyecto panelize, correos separados por coma). Ahí:
+  - *Nuevo*: nombre, dirección (https), correo del cliente, meses de panel y el deploy hook (Vercel o Cloudflare). El panel crea el usuario, detecta las páginas con `data-pz-seccion`, crea el sitio y guarda el hook en `sitios_privado` (sin acceso por la API).
+  - *Plan y límites* por sitio: publicaciones por día, cambios guardados por día, fotos totales y por día, peso por foto, espacio en MB y fecha de fin del panel. La base los hace cumplir con triggers y reglas de Storage.
+  - *Reconstruir sitio* llama al hook.
+- **Sitio del cliente**: la integración `integrations/panelize` puede buscar lo publicado por dominio, así que el proyecto del cliente no necesita variables.
+- El panel es solo para escritorio (≥ 1024 px); en pantallas chicas muestra un aviso.
