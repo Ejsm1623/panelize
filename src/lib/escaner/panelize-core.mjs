@@ -36,7 +36,13 @@ const ponerHtml = (n, v) => {
   const body = parse(`<body>${limpiarHtml(v)}</body>`).childNodes[1].childNodes[1];
   n.childNodes = body.childNodes.map((c) => ((c.parentNode = n), c));
 };
-const limitePorDefecto = (s) => Math.max(20, Math.ceil(limpio(s).length * 1.5));
+// Largo máximo por tipo de texto (estándar de Panelize, ver docs/GUIA-PLANTILLA.md):
+// títulos que caben en 1 o 2 líneas, párrafos de 2 a 4 líneas de 50–75 caracteres
+// (largo de línea legible) y botones de 2 a 4 palabras. Una sección puede fijar
+// otro largo con `limites`. Si lo publicado ya es más largo, ese largo manda:
+// el cliente nunca queda sin poder guardar lo que ya tenía.
+export const ESTANDAR = { h1: 70, h2: 60, h3: 50, h4: 50, h5: 50, h6: 50, p: 200, figcaption: 120, dd: 200, dt: 60, enlace: 25, horario: 60 };
+const limite = (tipo, s, ctx) => Math.max(ctx?.limites?.[tipo] ?? ESTANDAR[tipo] ?? 200, limpio(s).length);
 const EN_LINEA = new Set(['strong', 'em', 'b', 'i', 'br', 'span', 'small', 'a']);
 const soloEnLinea = (n) => elementos(n).every((c) => esAdorno(c) || (EN_LINEA.has(c.tagName) && soloEnLinea(c)));
 const tieneTipados = (n) => elementos(n).some((c) => c.tagName === 'data' || c.tagName === 'time');
@@ -58,7 +64,7 @@ class Titulo extends TipoCampo {
   static detecta = (n) => /^h[1-6]$/.test(n.tagName);
   leer(n, ctx) {
     const valor = limpio(texto(n));
-    const max = ctx.limites?.[n.tagName] ?? limitePorDefecto(valor);
+    const max = limite(n.tagName, valor, ctx);
     return { tipo: 'titulo', prefijo: n.tagName, etiqueta: n.tagName === 'h1' ? 'Título principal' : n.tagName === 'h2' ? 'Título' : 'Subtítulo', valor, max };
   }
   validar(v, c) {
@@ -82,7 +88,7 @@ class Texto extends TipoCampo {
       prefijo: cita ? 'cita' : n.tagName,
       etiqueta: cita ? 'Cita' : n.tagName === 'figcaption' ? 'Autor o pie' : 'Texto',
       valor: enriquecido ? serialize(n).trim() : valor,
-      max: ctx.limites?.p ?? limitePorDefecto(valor),
+      max: Math.max(ctx.limites?.p ?? ESTANDAR[n.tagName] ?? ESTANDAR.p, valor.length),
     };
   }
   validar(v, c) {
@@ -105,7 +111,7 @@ class Enlace extends TipoCampo {
   }
   leer(n) {
     const valor = limpio(texto(n));
-    return { tipo: 'enlace', prefijo: 'a', etiqueta: 'Botón o enlace', valor, enlace: attr(n, 'href'), destino: Enlace.destino(attr(n, 'href')), max: limitePorDefecto(valor) };
+    return { tipo: 'enlace', prefijo: 'a', etiqueta: 'Botón o enlace', valor, enlace: attr(n, 'href'), destino: Enlace.destino(attr(n, 'href')), max: limite('enlace', valor) };
   }
   validar(v, c) {
     const e = [];
@@ -152,7 +158,7 @@ class Horario extends TipoCampo {
   static detecta = (n) => n.tagName === 'time';
   leer(n) {
     const fecha = attr(n, 'datetime');
-    return { tipo: fecha ? 'fecha' : 'texto', prefijo: 'horario', etiqueta: 'Horario o fecha', valor: fecha || limpio(texto(n)), max: limitePorDefecto(texto(n)) };
+    return { tipo: fecha ? 'fecha' : 'texto', prefijo: 'horario', etiqueta: 'Horario o fecha', valor: fecha || limpio(texto(n)), max: limite('horario', texto(n)) };
   }
   aplicar(n, v) { attr(n, 'datetime') !== undefined ? setAttr(n, 'datetime', v) : ponerTexto(n, v); }
 }

@@ -52,3 +52,16 @@ test('el formato permitido solo deja negrita, cursiva y saltos', () => {
   assert.equal(limpiarHtml('<strong>Hola</strong> <a href="javascript:x">y</a><br/>'), '<strong>Hola</strong> &lt;a href="javascript:x"&gt;y&lt;/a&gt;<br>');
   assert.equal(limpiarHtml('<b onclick="x">a</b>'), '&lt;b onclick="x"&gt;a</b>');
 });
+
+test('límites: estándar por tipo, la sección puede cambiarlo y lo publicado nunca queda bloqueado', () => {
+  const html = (cuerpo) => `<!doctype html><html><head><title>x</title></head><body>${cuerpo}</body></html>`;
+  const campos = (cuerpo) => escanear(html(cuerpo)).grupos[0].campos;
+  const [h1, p, a] = campos(`<section id="portada" data-pz-seccion="portada"><h1>${'a'.repeat(66)}</h1><p>${'b'.repeat(153)}</p><a href="#contacto">Escríbenos</a></section>`);
+  assert.equal(h1.max, 70); // estándar h1
+  assert.equal(p.max, 160); // la portada fija p: 160
+  assert.equal(a.max, 25); // botón
+  const [largo] = campos(`<section id="extra"><p>${'c'.repeat(250)}</p></section>`);
+  assert.equal(largo.max, 250); // ya publicado más largo: ese largo manda
+  const [corto] = campos(`<section id="otra"><h2>Hola</h2></section>`);
+  assert.equal(corto.max, 60);
+});

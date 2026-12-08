@@ -7,7 +7,7 @@
 //   ayuda     una frase que explica para qué sirve la sección
 //   consejo   pista de redacción que se muestra en el tutorial
 //   forma     campos que debe traer: tipo → mínimo
-//   limites   largos recomendados por etiqueta (sustituyen el cálculo automático)
+//   limites   largos por etiqueta cuando la sección pide otro distinto del ESTANDAR del núcleo
 //   ayudas    pista por tipo de campo dentro de la sección
 
 const contar = (campos) => {
@@ -36,7 +36,7 @@ export const SECCIONES = {
   portada: estandar({
     nombre: 'Portada', ayuda: 'Lo primero que ve tu cliente. Di qué ofreces y cómo contactarte.',
     consejo: 'Un buen título dice qué haces y para quién en menos de 8 palabras.',
-    forma: { titulo: 1, texto: 1, enlace: 1 }, limites: { h1: 60, p: 140 },
+    forma: { titulo: 1, texto: 1, enlace: 1 }, limites: { p: 160 },
     ayudas: { titulo: 'Qué ofreces, en una frase corta.', texto: 'Por qué elegirte: entrega, precio, experiencia.', enlace: 'La acción principal; en Panamá suele ser WhatsApp.', imagen: 'Una foto real de tu negocio funciona mejor que una de banco de imágenes.' },
   }),
   beneficios: estandar({
