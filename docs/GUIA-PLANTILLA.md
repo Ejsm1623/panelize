@@ -103,3 +103,21 @@ Debe salir **0 avisos** por página. Avisos típicos y su arreglo:
 - `debería traer al menos 1 campo de tipo enlace` → la sección no cumple su estándar; revisa que el botón no quedó dentro de un bloque bloqueado.
 
 Marcar un sitio para Panelize **no debe cambiar nada visual**: solo se agregan atributos. Compara capturas antes y después.
+
+## Largo de los textos (estándar de Panelize)
+
+El panel no deja guardar textos más largos que estos. Salen de dos reglas conocidas: una línea se lee cómoda con 50 a 75 caracteres (y no más de 80, WCAG 1.4.8), y Google muestra unos 60 caracteres del título y unos 155 a 160 de la descripción.
+
+| Texto | Máximo | Por qué |
+| --- | --- | --- |
+| Título principal (`h1`) | 70 | Dos líneas en la portada de escritorio. |
+| Título de sección (`h2`) | 60 | Una o dos líneas. |
+| Subtítulo (`h3` a `h6`) | 50 | Una línea en una tarjeta. |
+| Texto (`p`, `dd`) | 200 | De 2 a 4 líneas legibles. En la portada, 160 (lo mismo que una descripción de Google). |
+| Pie de foto o autor (`figcaption`) | 120 | Una o dos líneas. |
+| Botón o enlace | 25 | De 2 a 4 palabras. |
+| Horario | 60 | Una línea. |
+| Título en Google | 60 | Lo que Google muestra. |
+| Descripción en Google | 160 | Lo que Google muestra. |
+
+Una sección estándar puede pedir otro largo en `limites` de `src/lib/escaner/secciones.mjs` (por ejemplo, tarjetas con `h3: 40` o respuestas de preguntas frecuentes con `p: 300`). Si un texto ya publicado es más largo, su largo actual pasa a ser el máximo: el cliente puede seguir guardando, pero no alargarlo más.
