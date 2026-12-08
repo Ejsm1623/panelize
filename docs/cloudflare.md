@@ -10,7 +10,7 @@ Nada de esto pide claves a Claude: cada valor secreto lo pegas tú en Cloudflare
 
 ## 1. Cuenta (una vez)
 
-1. Crea la cuenta en dash.cloudflare.com con el correo de Digitize.
+1. Entra a dash.cloudflare.com con tu cuenta (la personal sirve; el plan gratis no se limita a uso personal).
 2. Quédate en el plan **Free**. Límites que importan (documentación de Cloudflare):
    100 000 peticiones al día y 10 ms de CPU por petición; esperar a Supabase no
    cuenta como CPU. Si el panel muestra *Error 1102 · Worker exceeded resource
