@@ -7,6 +7,7 @@ import { Icon } from 'astro-icon/components';
 import { consumo, darDeAlta, detalle, guardarAjustes, LIMITES, personas, agregarPersona, quitarPersona } from '../../lib/alta';
 import { adminConfigurado } from '../../lib/admin';
 import { reconstruir } from '../../lib/publicar';
+import { diasParaVencer, porVencer, textoRenovar } from '../../lib/vencimiento';
 
 const q = Astro.url.searchParams;
 let aviso: { tipo: 'ok' | 'error'; texto: string } | null = null;
@@ -73,6 +74,7 @@ const v = (campo: string, base: unknown) => previo[campo] ?? String(base ?? '');
               </span>
               {s.activo_hasta && s.activo_hasta < hoy
                 ? <span class="chip chip-pausa">Vencido</span>
+                : porVencer(diasParaVencer(s.activo_hasta)) ? <span class="chip chip-pausa">Vence en {diasParaVencer(s.activo_hasta)} d</span>
                 : !s.conectado ? <span class="chip chip-pausa">Sin conectar</span> : <Icon name="lucide:chevron-right" aria-hidden="true" />}
             </a>
           </li>
@@ -152,6 +154,15 @@ const v = (campo: string, base: unknown) => previo[campo] ?? String(base ?? '');
                 <label class="campo-form">Dar acceso a otro correo<input name="correo" type="email" required placeholder="nombre@negocio.com" value={previo.accion === 'persona_agregar' ? previo.correo : ''} /></label>
                 <button class="boton boton-secundario" type="submit"><Icon name="lucide:user-plus" aria-hidden="true" />Dar acceso</button>
               </form>
+              {s.activo_hasta && (porVencer(diasParaVencer(s.activo_hasta)) || s.activo_hasta < hoy) && (
+                <div class="bienvenida">
+                  <strong>Recordatorio de renovación</strong>
+                  <p class="detalle bienvenida-texto">{textoRenovar(s.nombre, s.activo_hasta)}</p>
+                  <div class="acciones">
+                    <a class="boton boton-secundario" href={`https://wa.me/?text=${encodeURIComponent(textoRenovar(s.nombre, s.activo_hasta))}`} target="_blank" rel="noopener"><Icon name="lucide:message-circle" aria-hidden="true" />Enviar por WhatsApp</a>
+                  </div>
+                </div>
+              )}
               <div class="bienvenida">
                 <strong>Mensaje de bienvenida</strong>
                 <p class="detalle bienvenida-texto" data-bienvenida>{bienvenida}</p>
