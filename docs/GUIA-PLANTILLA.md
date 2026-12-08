@@ -26,7 +26,7 @@ Además lee el `<title>` y la `<meta name="description">` de cada página como c
 | Imágenes decorativas: dentro de un contenedor `aria-hidden="true"` y con `alt=""`. | No piden `alt` al cliente. |
 | Íconos (`<svg>`) y adornos dentro de un texto llevan `aria-hidden="true"`. | Se conservan al editar y no forman parte del texto. |
 | Precios con `<data value="45">$45</data>`; horarios o fechas con `<time>`. | El cliente escribe solo el número o la fecha. |
-| Listas repetibles en `<ul>`/`<ol>` con ítems de la misma forma. Si el cliente puede agregar o quitar, `data-pz-repetible="min-max"`. | Si un ítem tiene partes opcionales (por ejemplo logo sí/no), `data-pz-repetible` declara la lista igual. Para cantidad fija: `"8-8"`. |
+| Listas repetibles en `<ul>`/`<ol>` con ítems de la misma forma. Si el cliente puede agregar o quitar, `data-pz-repetible="min-max"`. | Si un ítem tiene partes opcionales (por ejemplo logo sí/no), `data-pz-repetible` declara la lista igual. Para cantidad fija: `"8-8"`. En el panel, el cliente agrega (copia del último), quita y ordena elementos dentro del rango; con cantidad fija solo ordena. |
 | Nada de texto editable dentro de atributos (`aria-label`, `title`) o generado por JS en el navegador. | Panelize lee el HTML estático. |
 | Sin `style` en línea para valores de diseño editables. Si el cliente puede elegir una variante, usar `data-pz-estilos` (§5). | El diseño sale de los tokens, no de valores libres. |
 

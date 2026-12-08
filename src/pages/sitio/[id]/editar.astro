@@ -7,7 +7,7 @@ import Panel from '../../../layouts/Panel.astro';
 import CampoEditable from '../../../components/CampoEditable.astro';
 import { Icon } from 'astro-icon/components';
 import { cargarSitio, htmlPublicado, nombreRuta } from '../../../lib/sitios';
-import { borradores, publicaciones, pendientes } from '../../../lib/contenido';
+import { borradores, publicaciones, pendientes, conBorradores, camposPorClave } from '../../../lib/contenido';
 import { iconoSeccion } from '../../../lib/iconos';
 import { escanear, escanearSecciones } from '../../../lib/escaner/panelize-core.mjs';
 import { SECCIONES } from '../../../lib/escaner/secciones.mjs';
@@ -18,17 +18,24 @@ if (!sitio) return Astro.redirect('/');
 const ruta = sitio.rutas.includes(Astro.url.searchParams.get('pagina') ?? '/') ? (Astro.url.searchParams.get('pagina') ?? '/') : '/';
 const elegida = Astro.url.searchParams.get('s') ?? '';
 
+const [todo, historial] = await Promise.all([borradores(supabase, sitio.id), publicaciones(supabase, sitio.id)]);
+const mios = todo[ruta] ?? {};
+
 let error = '';
 let grupos: any[] = [];
 let resumen: any[] = [];
 try {
-  const html = await htmlPublicado(sitio, ruta);
-  grupos = escanear(html).grupos;
+  // Con borradores, para que se vean los elementos agregados o quitados de una lista.
+  const publicado = await htmlPublicado(sitio, ruta);
+  const html = conBorradores(publicado, mios);
+  // Los límites de caracteres siempre salen de lo publicado.
+  const limites = camposPorClave(escanear(publicado));
+  const conLimite = (c: any): any => c.tipo === 'lista'
+    ? { ...c, elementos: c.elementos.map((sub: any[]) => sub.map(conLimite)) }
+    : limites.has(c.clave) ? { ...c, max: limites.get(c.clave).max } : c;
+  grupos = escanear(html).grupos.map((g: any) => ({ ...g, campos: g.campos.map(conLimite) }));
   resumen = escanearSecciones(html);
 } catch { error = 'No pudimos leer tu sitio ahora. Intenta de nuevo en un momento.'; }
-
-const [todo, historial] = await Promise.all([borradores(supabase, sitio.id), publicaciones(supabase, sitio.id)]);
-const mios = todo[ruta] ?? {};
 // Lo guardado y sin publicar se ve en el editor en lugar de lo publicado.
 const conBorrador = (c: any): any => c.tipo === 'lista'
   ? { ...c, elementos: c.elementos.map((sub: any[]) => sub.map(conBorrador)) }
@@ -107,11 +114,25 @@ const botones = (campos: any[]) => {
             {SECCIONES[g.seccion]?.consejo && <p class="detalle">{SECCIONES[g.seccion].consejo}</p>}
           </div>
           {g.campos.map((c: any) => c.tipo === 'lista' ? (
-            <div class="ed-lista">
-              <span class="ed-etiqueta"><Icon name="lucide:list" aria-hidden="true" />{c.elementos.length} elementos</span>
+            <div class="ed-lista" data-lista={c.clave}>
+              <div class="ed-lista-cabeza">
+                <span class="ed-etiqueta"><Icon name="lucide:list" aria-hidden="true" />{c.elementos.length} elementos</span>
+                {editable && c.repetible && c.elementos.length < (c.max ?? 0) && (
+                  <button type="button" class="boton boton-secundario boton-chico" data-lista-accion="agregar"><Icon name="lucide:plus" aria-hidden="true" />Agregar</button>
+                )}
+              </div>
               {c.elementos.map((sub: any[], i: number) => (
                 <details class="ed-elemento" data-elemento={`${c.clave}[${i + 1}]`}>
                   <summary><span class="numero">{i + 1}</span><span class="ed-elemento-nombre">{nombreElemento(sub, i)}</span><Icon name="lucide:chevron-down" aria-hidden="true" /></summary>
+                  {editable && c.elementos.length > 1 && (
+                    <div class="ed-elemento-acciones" data-indice={i + 1}>
+                      <button type="button" class="boton boton-texto" data-lista-accion="subir" disabled={i === 0}><Icon name="lucide:arrow-up" aria-hidden="true" />Subir</button>
+                      <button type="button" class="boton boton-texto" data-lista-accion="bajar" disabled={i === c.elementos.length - 1}><Icon name="lucide:arrow-down" aria-hidden="true" />Bajar</button>
+                      {c.repetible && c.elementos.length > (c.min ?? 1) && (
+                        <button type="button" class="boton boton-texto ed-quitar" data-lista-accion="quitar"><Icon name="lucide:trash-2" aria-hidden="true" />Quitar</button>
+                      )}
+                    </div>
+                  )}
                   <div class="ed-elemento-campos">{sub.map((x) => <CampoEditable campo={x} base={base} editable={editable} />)}</div>
                 </details>
               ))}

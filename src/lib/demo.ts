@@ -33,6 +33,7 @@ function tabla(nombre: string) {
     select: (_?: string, o?: { count?: string; head?: boolean }) => ((contar = !!o?.count), (soloCuenta = !!o?.head), q),
     eq: (k: string, v: unknown) => (filtros.push((x) => x[k] === v), q),
     gte: (k: string, v: any) => (filtros.push((x) => x[k] >= v), q),
+    in: (k: string, v: any[]) => (filtros.push((x) => v.includes(x[k])), q),
     order: (k: string, o?: { ascending?: boolean }) => ((orden = [k, o?.ascending !== false]), q), limit: (n: number) => ((limite = n), q),
     maybeSingle: async () => ({ data: filas()[0] ?? null, error: null }),
     single: async () => ({ data: filas()[0] ?? null, error: null }),

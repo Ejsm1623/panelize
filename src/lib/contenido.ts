@@ -2,7 +2,7 @@
 // Modelo: "contenidos" guarda el estado deseado (todo lo que el cliente cambió).
 // Publicar = copiar ese estado a "publicaciones" y pedir al sitio que se
 // reconstruya. Deshacer = volver los contenidos a una publicación anterior.
-import { escanear, validar } from './escaner/panelize-core.mjs';
+import { escanear, validar, aplicar } from './escaner/panelize-core.mjs';
 import { URL_SUPABASE } from './supabase';
 import { demoActivo, PREFIJO_DEMO } from './demo';
 import type { Sitio } from './sitios';
@@ -49,9 +49,13 @@ export function camposPorClave(esquema: ReturnType<typeof escanear>) {
 }
 
 /** Normaliza y valida valores contra el HTML publicado. Devuelve valores limpios o errores claros. */
-export function revisar(sitio: Sitio, html: string, entrada: Valores) {
+export function revisar(sitio: Sitio, html: string, entrada: Valores, conBorr?: string) {
   const esquema = escanear(html);
   const campos = camposPorClave(esquema);
+  // Los límites salen de lo publicado; la página con borradores solo aporta los
+  // elementos nuevos de una lista (si no, cada guardado agrandaría el límite).
+  const extra = conBorr ? escanear(conBorr) : null;
+  if (extra) for (const [k, c] of camposPorClave(extra)) if (!campos.has(k)) campos.set(k, c);
   const limpios: Valores = {};
   const errores: Record<string, string[]> = {};
   const fotos = `${demoActivo() ? PREFIJO_DEMO.slice(0, -1) : `${URL_SUPABASE}/storage/v1/object/public/medios`}/${sitio.id}/`;
@@ -85,6 +89,25 @@ export function revisar(sitio: Sitio, html: string, entrada: Valores) {
     }
   }
   Object.assign(errores, validar(esquema, limpios));
+  if (extra) {
+    const base = camposPorClave(esquema);
+    const nuevos = Object.fromEntries(Object.entries(limpios).filter(([k]) => !base.has(k)));
+    Object.assign(errores, validar(extra, nuevos));
+  }
   for (const k of Object.keys(errores)) delete limpios[k];
   return { limpios, errores, campos };
+}
+
+/** La página como la ve el cliente en el panel: lo publicado más sus borradores
+ *  (incluye cuántos elementos tiene cada lista, clave "<lista>#cantidad"). */
+export const conBorradores = (html: string, mios: Valores | undefined) => (mios && Object.keys(mios).length ? aplicar(html, mios) : html);
+
+/** Valor de un campo tal como se guarda, a partir de lo que leyó el escáner. */
+export function valorGuardable(c: any): unknown {
+  switch (c.tipo) {
+    case 'enlace': return { texto: c.valor, ...(c.enlace !== undefined && { enlace: c.enlace }) };
+    case 'imagen': return c.alt ? { src: c.valor, alt: c.alt } : { src: c.valor };
+    case 'numero': return { valor: c.valor, ...(c.muestra && { muestra: c.muestra }) };
+    default: return c.valor;
+  }
 }
