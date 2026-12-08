@@ -34,8 +34,8 @@ if (Astro.request.method === 'POST') {
 }
 ---
 <Panel titulo="Entrar" sinBarra>
-  <main class="entrada" slot="fuera">
-    <Pixeles cantidad={22} semilla={3} />
+  <main class="entrada-dividida" slot="fuera">
+   <div class="entrada-form">
     <section class="tarjeta entrada-tarjeta" data-entra aria-labelledby="entrar-titulo">
       <header>
         <img src="/marca/digitize-isotipo.png" alt="" width="48" height="48" />
@@ -72,5 +72,16 @@ if (Astro.request.method === 'POST') {
       )}
       <p class="detalle"><Icon name="lucide:shield-check" style="display:inline;width:14px;height:14px;vertical-align:-2px" aria-hidden="true" /> Solo entran los correos que Digitize invitó.</p>
     </section>
+   </div>
+    <aside class="entrada-marca" aria-label="Panelize">
+      <Pixeles cantidad={26} semilla={3} />
+      <span class="acento" aria-hidden="true"></span>
+      <h2>Tu sitio al día, sin depender de nadie.</h2>
+      <ul>
+        <li><Icon name="lucide:mouse-pointer-click" aria-hidden="true" />Toca un texto o una foto en tu página y cámbialo ahí mismo.</li>
+        <li><Icon name="lucide:eye" aria-hidden="true" />Mira cómo queda en computadora y en celular antes de publicar.</li>
+        <li><Icon name="lucide:history" aria-hidden="true" />Si algo no te gusta, vuelves a la versión anterior con un clic.</li>
+      </ul>
+    </aside>
   </main>
 </Panel>

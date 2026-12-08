@@ -53,6 +53,37 @@ export function iniciarEditor() {
     todos.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     ajustar();
   }));
+  // ── pantalla dividida: el divisor se arrastra (o se mueve con flechas) y se recuerda ──
+  const divisor = $('[data-divisor]', ed);
+  const MIN = 320, MAX = 640;
+  const fijar = (px: number) => {
+    const v = Math.round(Math.min(MAX, Math.max(MIN, px)));
+    ed.style.setProperty('--lateral', v + 'px');
+    divisor?.setAttribute('aria-valuenow', String(v));
+    try { localStorage.setItem('pz-lateral', String(v)); } catch {}
+  };
+  try { const g = Number(localStorage.getItem('pz-lateral')); if (g) fijar(g); } catch {}
+  divisor?.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    divisor.setPointerCapture(e.pointerId);
+    ed.classList.add('arrastrando');
+    const mover = (m: PointerEvent) => fijar(m.clientX - ed.getBoundingClientRect().left);
+    const soltar = () => { ed.classList.remove('arrastrando'); divisor.removeEventListener('pointermove', mover); divisor.removeEventListener('pointerup', soltar); };
+    divisor.addEventListener('pointermove', mover);
+    divisor.addEventListener('pointerup', soltar);
+  });
+  divisor?.addEventListener('keydown', (e) => {
+    const actual = Number(divisor.getAttribute('aria-valuenow'));
+    const paso = e.shiftKey ? 64 : 16;
+    if (e.key === 'ArrowLeft') fijar(actual - paso);
+    else if (e.key === 'ArrowRight') fijar(actual + paso);
+    else if (e.key === 'Home') fijar(MIN);
+    else if (e.key === 'End') fijar(MAX);
+    else return;
+    e.preventDefault();
+  });
+  divisor?.addEventListener('dblclick', () => fijar(400));
+
   // Celular: un modo a la vez (editar o ver la página).
   const modo = (m: 'editar' | 'ver') => {
     ed.dataset.modo = m;

@@ -1,6 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import { crearCliente } from './lib/supabase';
 import { demoActivo, clienteDemo } from './lib/demo';
+import { esAdmin } from './lib/admin';
 
 const PUBLICAS = ['/entrar', '/configurar', '/api/publicado'];
 
@@ -24,6 +25,8 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     const c = data?.claims;
     if (c?.sub) ctx.locals.usuario = { id: c.sub, email: typeof c.email === 'string' ? c.email : undefined };
     if (!ctx.locals.usuario && !publica) return ctx.redirect('/entrar');
+    // Clientes y altas: solo correos de Digitize.
+    if (ctx.url.pathname.startsWith('/admin') && !esAdmin(ctx.locals.usuario?.email)) return ctx.redirect('/');
   }
 
   const respuesta = await next();

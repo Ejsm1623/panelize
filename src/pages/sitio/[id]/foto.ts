@@ -11,9 +11,16 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   const datos = await request.formData().catch(() => null);
   const archivo = datos?.get('foto');
   if (!(archivo instanceof File) || !TIPOS[archivo.type]) return json({ error: 'Sube una foto en JPG, PNG o WebP.' }, 400);
-  if (archivo.size > 4 * 1024 * 1024) return json({ error: 'La foto pesa más de 4 MB. Prueba con una más liviana.' }, 400);
+  // El peso máximo lo define Digitize por sitio (el navegador ya la reduce antes de subirla).
+  const { data: uso } = await supabase.rpc('uso', { sitio: sitio.id });
+  const maxMb = Math.min(5, Number(uso?.max_peso_foto_mb ?? 4));
+  if (archivo.size > maxMb * 1024 * 1024) return json({ error: `La foto pesa más de ${maxMb} MB. Prueba con una más liviana.` }, 400);
   const ruta = `${sitio.id}/${crypto.randomUUID()}.${TIPOS[archivo.type]}`;
   const { error } = await supabase.storage.from('medios').upload(ruta, archivo, { contentType: archivo.type, cacheControl: '31536000' });
-  if (error) { console.error('[foto]', error.message); return json({ error: 'No se pudo subir la foto. Intenta de nuevo.' }, 403); }
+  if (error) {
+    console.error('[foto]', error.message);
+    const lleno = uso && uso.fotos >= uso.max_fotos;
+    return json({ error: lleno ? `Tu sitio ya tiene ${uso.fotos} fotos, el máximo de tu plan. Escríbenos si necesitas más.` : 'No se pudo subir la foto. Si subiste muchas hoy, sigue mañana.' }, 403);
+  }
   return json({ src: supabase.storage.from('medios').getPublicUrl(ruta).data.publicUrl });
 };

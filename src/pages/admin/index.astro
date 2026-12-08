@@ -1,0 +1,149 @@
+---
+// Clientes (solo Digitize): a la izquierda todos los sitios con su consumo; a la
+// derecha, el alta de un cliente nuevo o los límites y el uso del sitio elegido.
+// Todo sin SQL ni pasos manuales: usa la clave secreta de Supabase del servidor.
+import Panel from '../../layouts/Panel.astro';
+import { Icon } from 'astro-icon/components';
+import { consumo, darDeAlta, detalle, guardarAjustes, LIMITES } from '../../lib/alta';
+import { adminConfigurado } from '../../lib/admin';
+import { reconstruir } from '../../lib/publicar';
+
+const q = Astro.url.searchParams;
+let aviso: { tipo: 'ok' | 'error'; texto: string } | null = null;
+let previo: Record<string, string> = {};
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const accion = String(f.get('accion'));
+  previo = Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)]));
+  try {
+    if (accion === 'alta') {
+      const r = await darDeAlta({
+        nombre: String(f.get('nombre') ?? ''), dominio: String(f.get('dominio') ?? ''), correo: String(f.get('correo') ?? ''),
+        deployHook: String(f.get('deploy_hook') ?? '').trim(), meses: Math.min(60, Math.max(1, Number(f.get('meses')) || 12)),
+        maxPublicaciones: Math.min(100, Math.max(0, Number(f.get('max_publicaciones_dia')) || 1)),
+      });
+      const listo = f.get('deploy_hook') ? await reconstruir(r.id) : false;
+      return Astro.redirect(`/admin?s=${r.id}&listo=${r.paginas.length}${listo ? '&reconstruido=1' : ''}`);
+    }
+    const id = String(f.get('id') ?? '');
+    if (accion === 'ajustes') { await guardarAjustes(id, f); aviso = { tipo: 'ok', texto: 'Cambios guardados.' }; previo = {}; }
+    if (accion === 'reconstruir') aviso = (await reconstruir(id))
+      ? { tipo: 'ok', texto: 'Listo: el sitio se está reconstruyendo con lo último publicado.' }
+      : { tipo: 'error', texto: 'No se pudo reconstruir: revisa el enlace de reconstrucción.' };
+  } catch (e) { aviso = { tipo: 'error', texto: (e as Error).message }; }
+}
+if (!aviso && q.get('listo')) aviso = { tipo: 'ok', texto: `Cliente dado de alta con ${q.get('listo')} página(s).${q.get('reconstruido') ? ' El sitio se está reconstruyendo.' : ''} Ya puede entrar con su correo.` };
+
+const sitios = await consumo();
+const nuevo = q.get('nuevo') === '1' || (!q.get('s') && !sitios.length);
+const elegido = nuevo ? null : await detalle(q.get('s') ?? sitios[0]?.id ?? '');
+const legible = (d: string) => d.replace(/^https?:\/\//, '');
+const fecha = (iso: string | null) => iso ? new Intl.DateTimeFormat('es-PA', { day: 'numeric', month: 'short', timeZone: 'America/Panama' }).format(new Date(iso)) : 'nunca';
+const hoy = new Date().toISOString().slice(0, 10);
+const v = (campo: string, base: unknown) => previo[campo] ?? String(base ?? '');
+---
+<Panel titulo="Clientes">
+  <div class="dividida" slot="fuera">
+    <aside class="dividida-lado" aria-labelledby="t-clientes">
+      <div class="lado-cabeza">
+        <div class="encabezado"><h1 id="t-clientes">Clientes</h1><p class="detalle">{sitios.length} sitio(s) con Panelize</p></div>
+        <a class="boton" href="/admin?nuevo=1"><Icon name="lucide:plus" aria-hidden="true" />Nuevo</a>
+      </div>
+      {!adminConfigurado && <p class="aviso error"><Icon name="lucide:info" aria-hidden="true" />Falta la clave secreta de Supabase en Vercel (SUPABASE_SECRET_KEY).</p>}
+      <ul class="lista-sel">
+        {sitios.map((s, i) => (
+          <li data-entra style={`--i:${i + 1}`}>
+            <a class="item-sel" href={`/admin?s=${s.id}`} aria-current={elegido?.sitio.id === s.id ? 'true' : undefined}>
+              <span class="icono-caja"><Icon name={s.conectado ? 'lucide:globe' : 'lucide:link'} aria-hidden="true" /></span>
+              <span>
+                <strong>{s.nombre}</strong>
+                <span class="detalle">{legible(s.dominio)}</span>
+                <span class="detalle">{s.publicaciones30} publicaciones en 30 días · última: {fecha(s.ultima)}</span>
+              </span>
+              {s.activo_hasta && s.activo_hasta < hoy
+                ? <span class="chip chip-pausa">Vencido</span>
+                : !s.conectado ? <span class="chip chip-pausa">Sin conectar</span> : <Icon name="lucide:chevron-right" aria-hidden="true" />}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </aside>
+
+    <main class="dividida-principal">
+      {aviso && <p class:list={['aviso', aviso.tipo]} role="status"><Icon name={aviso.tipo === 'ok' ? 'lucide:circle-check' : 'lucide:info'} aria-hidden="true" />{aviso.texto}</p>}
+
+      {nuevo && (
+        <section class="tarjeta formulario" aria-labelledby="t-nuevo" data-entra>
+          <div class="encabezado">
+            <h2 id="t-nuevo">Dar de alta un cliente</h2>
+            <p class="sutil">Crea su acceso, detecta las páginas editables de su sitio y lo conecta. El cliente entra con un código que le llega al correo.</p>
+          </div>
+          <form method="post" class="formulario" data-astro-reload>
+            <input type="hidden" name="accion" value="alta" />
+            <div class="rejilla-campos">
+              <label class="campo-form">Nombre del sitio<input name="nombre" required maxlength="80" placeholder="Cabañas de Asgard" value={previo.nombre} /></label>
+              <label class="campo-form">Dirección del sitio<input name="dominio" type="url" required placeholder="https://cabanasdeasgard.com" value={previo.dominio} /></label>
+              <label class="campo-form">Correo del cliente<input name="correo" type="email" required placeholder="nombre@negocio.com" value={previo.correo} /></label>
+              <label class="campo-form">Meses de panel incluidos<input name="meses" type="number" min="1" max="60" value={previo.meses ?? '12'} /></label>
+              <label class="campo-form">Publicaciones por día<input name="max_publicaciones_dia" type="number" min="0" max="100" value={previo.max_publicaciones_dia ?? '1'} /></label>
+            </div>
+            <label class="campo-form">Enlace de reconstrucción <small>(deploy hook de Vercel o Cloudflare; queda guardado en la base, fuera del alcance de los clientes, y no se vuelve a mostrar)</small>
+              <input name="deploy_hook" type="url" placeholder="https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/…" value={previo.deploy_hook} />
+            </label>
+            <div class="acciones">
+              <button class="boton" type="submit"><Icon name="lucide:send" aria-hidden="true" />Dar de alta</button>
+              <span class="detalle">El sitio ya debe estar marcado para Panelize (guía de plantilla).</span>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {elegido && (() => {
+        const s = elegido.sitio as any;
+        return (
+          <>
+            <div class="lado-cabeza" data-entra>
+              <div class="encabezado">
+                <h2>{s.nombre}</h2>
+                <a class="detalle" href={s.dominio} target="_blank" rel="noopener">{legible(s.dominio)}</a>
+              </div>
+              <form method="post" data-astro-reload>
+                <input type="hidden" name="accion" value="reconstruir" /><input type="hidden" name="id" value={s.id} />
+                <button class="boton boton-secundario" type="submit"><Icon name="lucide:refresh-cw" aria-hidden="true" />Reconstruir sitio</button>
+              </form>
+            </div>
+            <div class="datos" data-entra style="--i:1">
+              <div class="dato"><strong>{elegido.publicacionesHoy} / {s.max_publicaciones_dia}</strong><span>Publicaciones hoy</span></div>
+              <div class="dato"><strong>{elegido.fotos} / {s.max_fotos}</strong><span>Fotos</span></div>
+              <div class="dato"><strong>{elegido.mb} / {s.max_almacenamiento_mb}</strong><span>MB de fotos</span></div>
+              <div class="dato"><strong>{(s.rutas ?? []).length}</strong><span>Páginas editables</span></div>
+            </div>
+            <section class="tarjeta" aria-labelledby="t-limites" data-entra style="--i:2">
+              <div class="encabezado">
+                <h2 id="t-limites">Plan y límites</h2>
+                <p class="sutil">Se aplican en la base de datos: el cliente no puede saltárselos aunque use la API directo.</p>
+              </div>
+              <form method="post" class="formulario" data-astro-reload>
+                <input type="hidden" name="accion" value="ajustes" /><input type="hidden" name="id" value={s.id} />
+                <div class="rejilla-campos">
+                  <label class="campo-form">Panel editable hasta<input name="activo_hasta" type="date" value={v('activo_hasta', s.activo_hasta)} /><small>Vacío: sin fecha de fin.</small></label>
+                  {LIMITES.map((l) => (
+                    <label class="campo-form">{l.nombre}
+                      <input name={l.campo} type="number" min={l.min} max={l.max} step={l.paso} value={v(l.campo, s[l.campo])} required />
+                      {l.ayuda && <small>{l.ayuda}</small>}
+                    </label>
+                  ))}
+                </div>
+                <label class="campo-form">Cambiar enlace de reconstrucción <small>(déjalo vacío para mantener el actual)</small>
+                  <input name="deploy_hook" type="url" placeholder="https://api.vercel.com/v1/integrations/deploy/…" />
+                </label>
+                <div class="acciones"><button class="boton" type="submit">Guardar cambios</button></div>
+              </form>
+            </section>
+          </>
+        );
+      })()}
+    </main>
+  </div>
+</Panel>

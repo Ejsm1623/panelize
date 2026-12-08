@@ -22,6 +22,12 @@ export default defineConfig({
       // JSON { "<id del sitio>": "<URL del deploy hook de Vercel>" }. Secreto: quien
       // tenga la URL puede reconstruir el sitio. Sin él, publicar guarda pero no reconstruye.
       PZ_DEPLOY_HOOKS: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Clave secreta de Supabase (la crea la integración). Solo para el alta de
+      // clientes y leer datos privados del sitio; nunca llega al navegador.
+      SUPABASE_SECRET_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
+      SUPABASE_SERVICE_ROLE_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Correos de Digitize que pueden dar de alta clientes, separados por coma.
+      PZ_ADMINS: envField.string({ context: 'server', access: 'secret', optional: true }),
     },
   },
 });

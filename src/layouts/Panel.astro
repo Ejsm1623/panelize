@@ -2,10 +2,13 @@
 import '../styles/panel.css';
 import { ClientRouter } from 'astro:transitions';
 import { Icon } from 'astro-icon/components';
+import { esAdmin } from '../lib/admin';
 interface Props { titulo: string; sinBarra?: boolean }
 const { titulo, sinBarra = false } = Astro.props;
 const usuario = Astro.locals.usuario;
 const inicial = usuario?.email?.[0] ?? '·';
+const admin = esAdmin(usuario?.email);
+const aqui = Astro.url.pathname;
 ---
 <!doctype html>
 <html lang="es">
@@ -21,9 +24,20 @@ const inicial = usuario?.email?.[0] ?? '·';
     <ClientRouter />
   </head>
   <body>
+    <div class="solo-escritorio" role="note">
+      <img src="/marca/digitize-isotipo-on-dark.png" alt="" width="48" height="48" />
+      <h1>Abre Panelize en tu computadora</h1>
+      <p>Por ahora el panel está hecho para pantallas grandes, así ves tu sitio completo mientras lo editas.</p>
+    </div>
     {!sinBarra && (
       <header class="barra" transition:persist="barra">
         <a class="marca" href="/"><img src="/marca/digitize-isotipo-on-dark.png" alt="" width="28" height="28" />Panelize</a>
+        {admin && (
+          <nav class="barra-nav" aria-label="Secciones">
+            <a href="/" aria-current={!aqui.startsWith('/admin') ? 'page' : undefined}>Sitios</a>
+            <a href="/admin" aria-current={aqui.startsWith('/admin') ? 'page' : undefined}>Clientes</a>
+          </nav>
+        )}
         {usuario && (
           <div class="usuario">
             <span class="avatar" title={usuario.email} aria-hidden="true">{inicial}</span>
@@ -35,6 +49,6 @@ const inicial = usuario?.email?.[0] ?? '·';
       </header>
     )}
     <slot name="fuera" />
-    {!sinBarra && <main class="contenido" transition:animate="fade"><slot /></main>}
+    {!sinBarra && Astro.slots.has('default') && <main class="contenido" transition:animate="fade"><slot /></main>}
   </body>
 </html>
