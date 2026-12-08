@@ -1,14 +1,13 @@
 // Aplica las migraciones pendientes de supabase/migrations al desplegar en producción.
-// Usa POSTGRES_URL_NON_POOLING: la crea la integración de Supabase en Vercel; en
-// Cloudflare va como variable de build del Worker. Sin ella (local, previews) no hace nada.
+// Usa la conexión directa que crea la integración de Supabase en Vercel
+// (POSTGRES_URL_NON_POOLING). Sin ella (local, previews) no hace nada.
 // Cada archivo corre una sola vez, dentro de una transacción; queda anotado en
 // public._migraciones. Si una falla, el despliegue se detiene.
 import { readdir, readFile } from 'node:fs/promises';
 import pg from 'pg';
 
 const url = process.env.POSTGRES_URL_NON_POOLING;
-const produccion = process.env.VERCEL_ENV === 'production' || (process.env.WORKERS_CI === '1' && process.env.WORKERS_CI_BRANCH === 'main');
-if (!url || !produccion) {
+if (!url || process.env.VERCEL_ENV !== 'production') {
   console.log('[migrar] Sin base de producción: no se aplican migraciones.');
   process.exit(0);
 }
