@@ -1,8 +1,8 @@
 # Mudanza a Cloudflare: Panelize y digitizepanama.com
 
 Por qué: Vercel Hobby solo permite uso personal o no comercial. En Cloudflare,
-Panelize corre en Workers de pago ($5 al mes) y digitizepanama.com en Workers con
-archivos estáticos (gratis). El código ya está listo: los dos repositorios
+los dos empiezan en el plan gratis de Workers. Panelize pasa a Workers Paid
+($5 al mes) solo si choca con el límite gratis de CPU (ver abajo). El código ya está listo: los dos repositorios
 construyen para Cloudflare cuando los compila Workers Builds y siguen
 funcionando en Vercel mientras dure el cambio.
 
@@ -11,7 +11,11 @@ Nada de esto pide claves a Claude: cada valor secreto lo pegas tú en Cloudflare
 ## 1. Cuenta (una vez)
 
 1. Crea la cuenta en dash.cloudflare.com con el correo de Digitize.
-2. Workers & Pages → Plans → **Workers Paid** ($5 al mes).
+2. Quédate en el plan **Free**. Límites que importan (documentación de Cloudflare):
+   100 000 peticiones al día y 10 ms de CPU por petición; esperar a Supabase no
+   cuenta como CPU. Si el panel muestra *Error 1102 · Worker exceeded resource
+   limits* o Metrics → Errors marca *Exceeded CPU Time Limits*, sube a
+   Workers & Pages → Plans → **Workers Paid** ($5 al mes). No hay que cambiar código.
 
 ## 2. Panelize
 
