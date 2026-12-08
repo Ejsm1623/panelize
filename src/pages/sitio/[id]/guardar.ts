@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { cargarSitio, htmlPublicado } from '../../../lib/sitios';
-import { revisar, borradores, publicaciones, pendientes } from '../../../lib/contenido';
+import { revisar, borradores, publicaciones, pendientes, conBorradores } from '../../../lib/contenido';
 import { json, mensajeError } from '../../../lib/publicar';
 
 // Guarda borradores { ruta, valores: { clave: valor } }. No publica.
@@ -13,8 +13,10 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   if (!sitio.rutas.includes(ruta) || typeof cuerpo.valores !== 'object' || !cuerpo.valores) return json({ error: 'Datos inválidos' }, 400);
   let html: string;
   try { html = await htmlPublicado(sitio, ruta); } catch { return json({ error: 'No pudimos leer tu sitio ahora. Intenta de nuevo.' }, 502); }
+  // También contra la página con borradores: así existen los elementos agregados a una lista.
+  const conBorr = conBorradores(html, (await borradores(locals.supabase!, sitio.id))[ruta]);
 
-  const { limpios, errores } = revisar(sitio, html, cuerpo.valores);
+  const { limpios, errores } = revisar(sitio, html, cuerpo.valores, conBorr);
   const filas = Object.entries(limpios).map(([clave, valor]) => ({ sitio_id: sitio.id, ruta, clave, valor, actualizado_en: new Date().toISOString() }));
   if (filas.length) {
     const { error } = await locals.supabase!.from('contenidos').upsert(filas, { onConflict: 'sitio_id,ruta,clave' });

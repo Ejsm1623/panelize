@@ -278,6 +278,28 @@ export function iniciarEditor() {
     const d = await accion({ accion: 'publicar' }, 'Publicado. Tu sitio se actualiza en 1 a 2 minutos.');
     if (!d) { publicarBtn.disabled = false; ponerEstado('Cambios guardados'); }
   });
+  // ── listas: agregar, quitar y ordenar elementos ──
+  $$<HTMLButtonElement>('[data-lista-accion]', ed).forEach((b) => b.addEventListener('click', async () => {
+    const lista = b.closest<HTMLElement>('[data-lista]')!.dataset.lista!;
+    const accionLista = b.dataset.listaAccion!;
+    const indice = Number(b.closest<HTMLElement>('[data-indice]')?.dataset.indice ?? 0);
+    if (accionLista === 'quitar' && b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.lastChild!.textContent = '¿Seguro? Quitar'; return; }
+    await guardar();
+    b.disabled = true; ponerEstado('Guardando…', 'guardando');
+    const r = await fetch(`/sitio/${sitio}/lista`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ruta, lista, accion: accionLista, indice }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { b.disabled = false; ponerEstado('Cambios guardados'); avisar(d.error || 'No se pudo cambiar la lista.', 'error'); return; }
+    // Abre el elemento que se movió o el nuevo al volver.
+    const abrir = accionLista === 'agregar' ? d.cantidad : accionLista === 'subir' ? indice - 1 : accionLista === 'bajar' ? indice + 1 : 0;
+    try { if (abrir) sessionStorage.setItem('pz-abrir', `${lista}[${abrir}]`); } catch {}
+    recargar(accionLista === 'agregar' ? 'Elemento agregado. Cámbiale los textos y la foto.' : accionLista === 'quitar' ? 'Elemento quitado.' : 'Orden cambiado.');
+  }));
+  try {
+    const abrir = sessionStorage.getItem('pz-abrir'); sessionStorage.removeItem('pz-abrir');
+    const el = abrir ? $<HTMLDetailsElement>(`[data-elemento="${CSS.escape(abrir)}"]`, ed) : null;
+    if (el) { el.open = true; el.scrollIntoView({ block: 'center' }); }
+  } catch {}
+
   const dialogo = $<HTMLDialogElement>('[data-dialogo="historial"]', ed)!;
   $('[data-abrir="historial"]', ed)!.addEventListener('click', () => dialogo.showModal());
   $('[data-cerrar]', dialogo)!.addEventListener('click', () => dialogo.close());

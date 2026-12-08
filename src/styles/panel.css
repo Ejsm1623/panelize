@@ -418,3 +418,11 @@ h2 { font-family: var(--f-titulo); font-size: var(--t-seccion); line-height: 1.3
 .editor.arrastrando iframe { pointer-events: none; }
 @media (min-width: 64rem) { .ed-divisor { display: block; } }
 .formulario .rejilla-campos { align-items: start; }
+
+/* Listas: agregar, quitar y ordenar */
+.ed-lista-cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); }
+.boton-chico { min-height: 32px; padding-inline: var(--e-3); font-size: var(--t-detalle); }
+.ed-elemento-acciones { display: flex; gap: var(--e-1); padding: var(--e-2) var(--e-3) 0; }
+.ed-elemento-acciones .boton { min-height: 32px; font-size: var(--t-detalle); padding-inline: var(--e-2); }
+.ed-elemento-acciones .boton:disabled { opacity: .4; }
+.ed-elemento-acciones .ed-quitar { margin-inline-start: auto; color: var(--rojo); }
