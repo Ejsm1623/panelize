@@ -14,7 +14,7 @@ const forma = (p: string | null) => {
   return { css: `${w} / ${h}`, nombre: w / h > 1.15 ? 'Foto horizontal' : w / h < 0.87 ? 'Foto vertical' : 'Foto cuadrada' };
 };
 const ETIQUETA: Record<string, string> = { titulo: 'Título', texto: 'Texto', 'texto-enriquecido': 'Texto', enlace: 'Botón', imagen: 'Foto', numero: 'Precio o valor', horario: 'Horario', fecha: 'Fecha', video: 'Video' };
-const nombre = campo.etiqueta === 'Cita' || campo.etiqueta === 'Autor o pie' ? campo.etiqueta : campo.etiqueta === 'Título principal' ? 'Título principal' : ETIQUETA[campo.tipo] ?? campo.etiqueta;
+const nombre = ['Cita', 'Autor o pie', 'Etiqueta sobre el título'].includes(campo.etiqueta) ? campo.etiqueta : campo.etiqueta === 'Título principal' ? 'Título principal' : ETIQUETA[campo.tipo] ?? campo.etiqueta;
 const id = 'c-' + campo.clave.replace(/[^a-z0-9]+/gi, '-');
 const v = campo.valor;
 const tipo = campo.tipo;

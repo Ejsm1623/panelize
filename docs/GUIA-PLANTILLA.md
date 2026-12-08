@@ -115,6 +115,7 @@ El panel no deja guardar textos más largos que estos. Salen de dos reglas conoc
 | Subtítulo (`h3` a `h6`) | 50 | Una línea en una tarjeta. |
 | Texto (`p`, `dd`) | 200 | De 2 a 4 líneas legibles. En la portada, 160 (lo mismo que una descripción de Google). |
 | Pie de foto o autor (`figcaption`) | 120 | Una o dos líneas. |
+| Etiqueta sobre el título (`p` corto justo antes de `h1`–`h3`) | 30 | Una o dos palabras, como "Proyectos". |
 | Botón o enlace | 25 | De 2 a 4 palabras. |
 | Horario | 60 | Una línea. |
 | Título en Google | 60 | Lo que Google muestra. |
