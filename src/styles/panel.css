@@ -119,6 +119,8 @@ h2 { font-family: var(--f-titulo); font-size: var(--t-seccion); line-height: 1.3
 .pestana[aria-selected="true"] { background: var(--azul-marca); border-color: var(--azul-marca); color: var(--blanco); }
 .pestana .cuenta { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--gris-100); color: var(--gris-700); font-size: 0.75rem; font-weight: 600; line-height: 20px; text-align: center; }
 .pestana[aria-selected="true"] .cuenta { background: rgb(255 255 255 / 0.18); color: var(--blanco); }
+/* hidden siempre gana, aunque la clase ponga display: flex o grid. */
+[hidden] { display: none !important; }
 .panel-pagina[hidden] { display: none; }
 .panel-pagina.entrando { animation: aparecer 0.28s var(--ease) both; }
 

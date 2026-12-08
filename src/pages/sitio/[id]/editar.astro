@@ -46,6 +46,11 @@ const nombreElemento = (sub: any[], i: number) => {
 };
 const fecha = (iso: string) => new Intl.DateTimeFormat('es-PA', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'America/Panama' }).format(new Date(iso));
 const titulo = (g: any) => g.info?.etiqueta ?? g.nombre;
+// Numera los botones sueltos de una sección cuando hay más de uno.
+const botones = (campos: any[]) => {
+  const b = campos.filter((c) => c.tipo === 'enlace');
+  return new Map(b.length > 1 ? b.map((c, i) => [c, i + 1]) : []);
+};
 ---
 <Panel titulo={`Editar ${nombreRuta(ruta)}`} sinBarra>
   <div slot="fuera" class="editor" data-editor data-sitio={sitio.id} data-ruta={ruta} data-elegida={elegida} data-editable={String(editable)}>
@@ -111,7 +116,7 @@ const titulo = (g: any) => g.info?.etiqueta ?? g.nombre;
                 </details>
               ))}
             </div>
-          ) : <CampoEditable campo={c} base={base} editable={editable} />)}
+          ) : <CampoEditable campo={c} base={base} editable={editable} numero={botones(g.campos).get(c)} />)}
         </section>
       ))}
     </aside>

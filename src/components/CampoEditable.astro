@@ -3,8 +3,9 @@
 // rutas ni proporciones. El script del editor lee data-clave, data-tipo y data-parte.
 import { Icon } from 'astro-icon/components';
 import { iconoCampo, destino } from '../lib/iconos';
-interface Props { campo: any; base: string; editable: boolean }
-const { campo, base, editable } = Astro.props;
+// numero: solo cuando la sección tiene más de un botón, para distinguirlos.
+interface Props { campo: any; base: string; editable: boolean; numero?: number }
+const { campo, base, editable, numero } = Astro.props;
 const plano = (v: unknown) => String(v ?? '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/[ \t]+/g, ' ').trim();
 const abs = (src: string) => { try { return new URL(src, base).href; } catch { return src; } };
 const forma = (p: string | null) => {
@@ -38,7 +39,7 @@ const max = campo.max ?? null;
   )}
   {enl && (
     <>
-      <label class="ed-etiqueta" for={id}><Icon name={iconoCampo(tipo)} aria-hidden="true" />Texto del botón</label>
+      <label class="ed-etiqueta" for={id}><Icon name={iconoCampo(tipo)} aria-hidden="true" />{numero ? `Botón ${numero}` : 'Texto del botón'}</label>
       <input id={id} data-parte="texto" value={enl.texto} disabled={!editable} />
       {wa ? (
         <label class="ed-sub">Número de WhatsApp, con código de país
