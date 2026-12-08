@@ -9,7 +9,7 @@ const LIMITES = { max_publicaciones_dia: 20, max_guardados_dia: 1500, max_fotos:
 const db = (g.__pzDemo ??= {
   sitios: [{ ...SITIO, ...LIMITES }, ...(process.env.PZ_DEMO_SITIOS === '2' ? [{ ...SITIO, ...LIMITES, max_publicaciones_dia: 1, id: '00000000-0000-4000-8000-000000000002', nombre: 'Pacific Fast Car', dominio: 'https://pacificfastcar.com', activo_hasta: '2026-01-01' }] : [])],
   sitios_privado: [{ sitio_id: SITIO.id, deploy_hook: 'https://api.vercel.com/v1/integrations/deploy/demo' }],
-  miembros: [] as any[], contenidos: [] as any[], publicaciones: [] as any[], medios: new Map<string, { tipo: string; datos: Uint8Array }>(), id: 1,
+  miembros: [{ sitio_id: SITIO.id, usuario_id: 'demo', rol: 'dueno' }] as any[], contenidos: [] as any[], publicaciones: [] as any[], medios: new Map<string, { tipo: string; datos: Uint8Array }>(), id: 1,
 });
 export const medioDemo = (ruta: string) => db.medios.get(ruta);
 export const PREFIJO_DEMO = 'http://localhost:4400/demo-medios/';
@@ -90,6 +90,7 @@ export const clienteDemo = () => ({
     admin: {
       createUser: async ({ email }: { email: string }) => ({ data: { user: { id: 'u-' + email } }, error: null }),
       listUsers: async () => ({ data: { users: [] }, error: null }),
+      getUserById: async (id: string) => ({ data: { user: { id, email: id === 'demo' ? 'demo@digitizepanama.com' : id.replace(/^u-/, '') } }, error: null }),
     },
   },
 }) as any;

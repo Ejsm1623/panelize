@@ -4,7 +4,7 @@
 // Todo sin SQL ni pasos manuales: usa la clave secreta de Supabase del servidor.
 import Panel from '../../layouts/Panel.astro';
 import { Icon } from 'astro-icon/components';
-import { consumo, darDeAlta, detalle, guardarAjustes, LIMITES } from '../../lib/alta';
+import { consumo, darDeAlta, detalle, guardarAjustes, LIMITES, personas, agregarPersona, quitarPersona } from '../../lib/alta';
 import { adminConfigurado } from '../../lib/admin';
 import { reconstruir } from '../../lib/publicar';
 
@@ -28,16 +28,26 @@ if (Astro.request.method === 'POST') {
     }
     const id = String(f.get('id') ?? '');
     if (accion === 'ajustes') { await guardarAjustes(id, f); aviso = { tipo: 'ok', texto: 'Cambios guardados.' }; previo = {}; }
+    if (accion === 'persona_agregar') { await agregarPersona(id, String(f.get('correo') ?? '')); aviso = { tipo: 'ok', texto: 'Listo: ya puede entrar con su correo. Envíale el mensaje de bienvenida.' }; previo = {}; }
+    if (accion === 'persona_quitar') { await quitarPersona(id, String(f.get('usuario') ?? '')); aviso = { tipo: 'ok', texto: 'Acceso quitado.' }; }
     if (accion === 'reconstruir') aviso = (await reconstruir(id))
       ? { tipo: 'ok', texto: 'Listo: el sitio se está reconstruyendo con lo último publicado.' }
       : { tipo: 'error', texto: 'No se pudo reconstruir: revisa el enlace de reconstrucción.' };
   } catch (e) { aviso = { tipo: 'error', texto: (e as Error).message }; }
 }
-if (!aviso && q.get('listo')) aviso = { tipo: 'ok', texto: `Cliente dado de alta con ${q.get('listo')} página(s).${q.get('reconstruido') ? ' El sitio se está reconstruyendo.' : ''} Ya puede entrar con su correo.` };
+if (!aviso && q.get('listo')) aviso = { tipo: 'ok', texto: `Cliente dado de alta con ${q.get('listo')} página(s).${q.get('reconstruido') ? ' El sitio se está reconstruyendo.' : ''} Envíale el mensaje de bienvenida de abajo.` };
 
 const sitios = await consumo();
 const nuevo = q.get('nuevo') === '1' || (!q.get('s') && !sitios.length);
 const elegido = nuevo ? null : await detalle(q.get('s') ?? sitios[0]?.id ?? '');
+const gente = elegido ? await personas(elegido.sitio.id) : [];
+const bienvenida = elegido ? [
+  `Hola. Tu sitio ${elegido.sitio.nombre} ya tiene panel para que lo actualices tú.`,
+  `1. Entra desde tu computadora a ${Astro.url.origin}`,
+  `2. Escribe tu correo${gente[0] ? ` (${gente[0].correo})` : ''} y te llega un código de 6 dígitos.`,
+  '3. Cambia textos y fotos, mira cómo queda y pulsa Publicar.',
+  'Cualquier duda, escríbenos.',
+].join('\n') : '';
 const legible = (d: string) => d.replace(/^https?:\/\//, '');
 const fecha = (iso: string | null) => iso ? new Intl.DateTimeFormat('es-PA', { day: 'numeric', month: 'short', timeZone: 'America/Panama' }).format(new Date(iso)) : 'nunca';
 const hoy = new Date().toISOString().slice(0, 10);
@@ -119,7 +129,39 @@ const v = (campo: string, base: unknown) => previo[campo] ?? String(base ?? '');
               <div class="dato"><strong>{elegido.mb} / {s.max_almacenamiento_mb}</strong><span>MB de fotos</span></div>
               <div class="dato"><strong>{(s.rutas ?? []).length}</strong><span>Páginas editables</span></div>
             </div>
-            <section class="tarjeta" aria-labelledby="t-limites" data-entra style="--i:2">
+            <section class="tarjeta" aria-labelledby="t-acceso" data-entra style="--i:2">
+              <div class="encabezado">
+                <h2 id="t-acceso">Quién entra a editar</h2>
+                <p class="sutil">Cada persona entra con su correo y un código. Para cambiar el correo del cliente, da acceso al nuevo y quita el anterior.</p>
+              </div>
+              <ul class="personas">
+                {gente.map((g) => (
+                  <li>
+                    <span class="icono-caja"><Icon name="lucide:user" aria-hidden="true" /></span>
+                    <span class="persona-correo">{g.correo}{g.rol === 'dueno' && <span class="chip">Principal</span>}</span>
+                    <form method="post" data-astro-reload>
+                      <input type="hidden" name="accion" value="persona_quitar" /><input type="hidden" name="id" value={s.id} /><input type="hidden" name="usuario" value={g.id} />
+                      <button class="boton boton-texto" type="submit">Quitar acceso</button>
+                    </form>
+                  </li>
+                ))}
+                {!gente.length && <li class="detalle">Nadie tiene acceso todavía.</li>}
+              </ul>
+              <form method="post" class="persona-nueva" data-astro-reload>
+                <input type="hidden" name="accion" value="persona_agregar" /><input type="hidden" name="id" value={s.id} />
+                <label class="campo-form">Dar acceso a otro correo<input name="correo" type="email" required placeholder="nombre@negocio.com" value={previo.accion === 'persona_agregar' ? previo.correo : ''} /></label>
+                <button class="boton boton-secundario" type="submit"><Icon name="lucide:user-plus" aria-hidden="true" />Dar acceso</button>
+              </form>
+              <div class="bienvenida">
+                <strong>Mensaje de bienvenida</strong>
+                <p class="detalle bienvenida-texto" data-bienvenida>{bienvenida}</p>
+                <div class="acciones">
+                  <button class="boton boton-secundario" type="button" data-copiar><Icon name="lucide:copy" aria-hidden="true" /><span>Copiar mensaje</span></button>
+                  <a class="boton boton-secundario" href={`https://wa.me/?text=${encodeURIComponent(bienvenida)}`} target="_blank" rel="noopener"><Icon name="lucide:message-circle" aria-hidden="true" />Enviar por WhatsApp</a>
+                </div>
+              </div>
+            </section>
+            <section class="tarjeta" aria-labelledby="t-limites" data-entra style="--i:3">
               <div class="encabezado">
                 <h2 id="t-limites">Plan y límites</h2>
                 <p class="sutil">Se aplican en la base de datos: el cliente no puede saltárselos aunque use la API directo.</p>
@@ -147,3 +189,15 @@ const v = (campo: string, base: unknown) => previo[campo] ?? String(base ?? '');
     </main>
   </div>
 </Panel>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const b = document.querySelector<HTMLButtonElement>('[data-copiar]');
+    const t = document.querySelector('[data-bienvenida]');
+    b?.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(t?.textContent ?? ''); b.querySelector('span')!.textContent = 'Copiado'; }
+      catch { b.querySelector('span')!.textContent = 'No se pudo copiar'; }
+      setTimeout(() => (b.querySelector('span')!.textContent = 'Copiar mensaje'), 2000);
+    });
+  });
+</script>
