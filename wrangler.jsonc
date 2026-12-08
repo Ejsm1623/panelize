@@ -1,0 +1,14 @@
+// Panelize en Cloudflare Workers (adaptador @astrojs/cloudflare).
+// Workers Builds: build "pnpm build", deploy "pnpm exec wrangler deploy".
+// Variables del Worker (Settings → Variables and Secrets): SUPABASE_URL,
+// SUPABASE_PUBLISHABLE_KEY, y como secretos SUPABASE_SECRET_KEY, PZ_ADMINS,
+// PZ_DEPLOY_HOOKS. Variable de build: POSTGRES_URL_NON_POOLING (migraciones).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "panelize",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "binding": "ASSETS", "directory": "./dist" },
+  "observability": { "enabled": true }
+}
