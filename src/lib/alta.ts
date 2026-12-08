@@ -33,6 +33,52 @@ export async function detectarPaginas(dominio: string) {
   return paginas;
 }
 
+const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Usuario de ese correo: lo crea confirmado o reutiliza el que ya existe.
+ *  Entra con el código de 6 dígitos que le llega al correo. */
+async function usuarioPorCorreo(admin: NonNullable<ReturnType<typeof clienteAdmin>>, crudo: string) {
+  const correo = crudo.trim().toLowerCase();
+  if (!CORREO.test(correo)) throw new Error('Escribe un correo válido.');
+  const creado = await admin.auth.admin.createUser({ email: correo, email_confirm: true });
+  if (creado.data.user) return creado.data.user.id as string;
+  for (let page = 1; page <= 20; page++) {
+    const { data } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+    const id = data.users.find((u: any) => u.email?.toLowerCase() === correo)?.id;
+    if (id) return id as string;
+    if (!data.users.length) break;
+  }
+  throw new Error(`No se pudo crear el usuario: ${creado.error?.message ?? 'error desconocido'}`);
+}
+
+/** Quiénes entran a editar un sitio. */
+export async function personas(id: string) {
+  const admin = clienteAdmin();
+  if (!admin) return [];
+  const { data } = await admin.from('miembros').select('usuario_id, rol').eq('sitio_id', id);
+  const lista = await Promise.all((data ?? []).map(async (m: any) => {
+    const { data: u } = await admin.auth.admin.getUserById(m.usuario_id);
+    return { id: m.usuario_id as string, correo: (u?.user?.email ?? 'sin correo') as string, rol: m.rol as string };
+  }));
+  return lista.sort((a, b) => (a.rol === 'dueno' ? -1 : b.rol === 'dueno' ? 1 : a.correo.localeCompare(b.correo)));
+}
+
+export async function agregarPersona(id: string, correo: string) {
+  const admin = clienteAdmin();
+  if (!admin) throw new Error('Falta la clave secreta de Supabase en el panel.');
+  const usuarioId = await usuarioPorCorreo(admin, correo);
+  const { error } = await admin.from('miembros').upsert({ sitio_id: id, usuario_id: usuarioId, rol: 'editor' }, { onConflict: 'sitio_id,usuario_id', ignoreDuplicates: true });
+  if (error) throw new Error(`No se pudo dar acceso: ${error.message}`);
+}
+
+/** Quita el acceso a un sitio. El usuario sigue existiendo (puede tener otros sitios). */
+export async function quitarPersona(id: string, usuarioId: string) {
+  const admin = clienteAdmin();
+  if (!admin) throw new Error('Falta la clave secreta de Supabase en el panel.');
+  const { error } = await admin.from('miembros').delete().eq('sitio_id', id).eq('usuario_id', usuarioId);
+  if (error) throw new Error(`No se pudo quitar el acceso: ${error.message}`);
+}
+
 export async function darDeAlta(d: DatosAlta) {
   const admin = clienteAdmin();
   if (!admin) throw new Error('Falta la clave secreta de Supabase en el panel.');
@@ -43,19 +89,7 @@ export async function darDeAlta(d: DatosAlta) {
   const paginas = await detectarPaginas(dominio);
   if (!paginas.length) throw new Error('El sitio no tiene secciones marcadas para Panelize (data-pz-seccion). Revisa la guía de plantilla.');
 
-  // Usuario: se crea confirmado; entra con el código de 6 dígitos a su correo.
-  const correo = d.correo.trim().toLowerCase();
-  let usuarioId: string | undefined;
-  const creado = await admin.auth.admin.createUser({ email: correo, email_confirm: true });
-  if (creado.data.user) usuarioId = creado.data.user.id;
-  else {
-    for (let page = 1; page <= 20 && !usuarioId; page++) {
-      const { data } = await admin.auth.admin.listUsers({ page, perPage: 200 });
-      usuarioId = data.users.find((u) => u.email?.toLowerCase() === correo)?.id;
-      if (!data.users.length) break;
-    }
-    if (!usuarioId) throw new Error(`No se pudo crear el usuario: ${creado.error?.message ?? 'error desconocido'}`);
-  }
+  const usuarioId = await usuarioPorCorreo(admin, d.correo);
 
   const hasta = new Date(); hasta.setMonth(hasta.getMonth() + d.meses);
   const { data: sitio, error } = await admin.from('sitios').upsert({
