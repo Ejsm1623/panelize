@@ -41,7 +41,7 @@ const ponerHtml = (n, v) => {
 // (largo de línea legible) y botones de 2 a 4 palabras. Una sección puede fijar
 // otro largo con `limites`. Si lo publicado ya es más largo, ese largo manda:
 // el cliente nunca queda sin poder guardar lo que ya tenía.
-export const ESTANDAR = { h1: 70, h2: 60, h3: 50, h4: 50, h5: 50, h6: 50, p: 200, figcaption: 120, dd: 200, dt: 60, enlace: 25, horario: 60 };
+export const ESTANDAR = { h1: 70, h2: 60, h3: 50, h4: 50, h5: 50, h6: 50, p: 200, figcaption: 120, dd: 200, dt: 60, enlace: 25, horario: 60, antetitulo: 30 };
 const limite = (tipo, s, ctx) => Math.max(ctx?.limites?.[tipo] ?? ESTANDAR[tipo] ?? 200, limpio(s).length);
 const EN_LINEA = new Set(['strong', 'em', 'b', 'i', 'br', 'span', 'small', 'a']);
 const soloEnLinea = (n) => elementos(n).every((c) => esAdorno(c) || (EN_LINEA.has(c.tagName) && soloEnLinea(c)));
@@ -83,12 +83,16 @@ class Texto extends TipoCampo {
     const valor = limpio(texto(n));
     const enriquecido = elementos(n).some((c) => !esAdorno(c));
     const cita = ctx.padre?.tagName === 'blockquote';
+    // Un texto corto justo antes de un título es la etiqueta que va sobre él ("Proyectos").
+    const hermanos = elementos(n.parentNode || {}).filter((c) => !esAdorno(c));
+    const siguiente = hermanos[hermanos.indexOf(n) + 1];
+    const sobreTitulo = n.tagName === 'p' && !cita && valor.length <= ESTANDAR.antetitulo && /^h[1-3]$/.test(siguiente?.tagName ?? '');
     return {
       tipo: enriquecido ? 'texto-enriquecido' : 'texto',
       prefijo: cita ? 'cita' : n.tagName,
-      etiqueta: cita ? 'Cita' : n.tagName === 'figcaption' ? 'Autor o pie' : 'Texto',
+      etiqueta: cita ? 'Cita' : n.tagName === 'figcaption' ? 'Autor o pie' : sobreTitulo ? 'Etiqueta sobre el título' : 'Texto',
       valor: enriquecido ? serialize(n).trim() : valor,
-      max: Math.max(ctx.limites?.p ?? ESTANDAR[n.tagName] ?? ESTANDAR.p, valor.length),
+      max: Math.max(sobreTitulo ? ESTANDAR.antetitulo : ctx.limites?.p ?? ESTANDAR[n.tagName] ?? ESTANDAR.p, valor.length),
     };
   }
   validar(v, c) {

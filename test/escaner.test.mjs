@@ -65,3 +65,12 @@ test('límites: estándar por tipo, la sección puede cambiarlo y lo publicado n
   const [corto] = campos(`<section id="otra"><h2>Hola</h2></section>`);
   assert.equal(corto.max, 60);
 });
+
+test('texto corto antes de un título: etiqueta sobre el título, máximo 30', () => {
+  const html = `<!doctype html><html><head><title>x</title></head><body><section id="s"><p>Proyectos</p><h2>Lo que hicimos</h2><p>Texto normal debajo.</p></section></body></html>`;
+  const [eti, , normal] = escanear(html).grupos[0].campos;
+  assert.equal(eti.etiqueta, 'Etiqueta sobre el título');
+  assert.equal(eti.max, 30);
+  assert.equal(eti.clave, 's/p1'); // la clave no cambia
+  assert.equal(normal.etiqueta, 'Texto');
+});
