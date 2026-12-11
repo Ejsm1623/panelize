@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { cargarSitio, htmlPublicado } from '../../../lib/sitios';
 import { revisar, borradores, publicaciones, pendientes, conBorradores } from '../../../lib/contenido';
 import { json, mensajeError } from '../../../lib/publicar';
+import { escritor, SOLO_LECTURA } from '../../../lib/escritura';
 
 // Guarda borradores { ruta, valores: { clave: valor } }. No publica.
 export const POST: APIRoute = async ({ params, request, locals }) => {
@@ -17,9 +18,11 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   const conBorr = conBorradores(html, (await borradores(locals.supabase!, sitio.id))[ruta]);
 
   const { limpios, errores } = revisar(sitio, html, cuerpo.valores, conBorr);
-  const filas = Object.entries(limpios).map(([clave, valor]) => ({ sitio_id: sitio.id, ruta, clave, valor, actualizado_en: new Date().toISOString() }));
+  const filas = Object.entries(limpios).map(([clave, valor]) => ({ sitio_id: sitio.id, ruta, clave, valor, actualizado_por: locals.usuario!.id }));
   if (filas.length) {
-    const { error } = await locals.supabase!.from('contenidos').upsert(filas, { onConflict: 'sitio_id,ruta,clave' });
+    const db = await escritor(locals, sitio.id);
+    if (!db) return json({ error: mensajeError(SOLO_LECTURA) }, 403);
+    const { error } = await db.from('contenidos').upsert(filas, { onConflict: 'sitio_id,ruta,clave' });
     if (error) {
       console.error('[guardar]', error.code, error.message);
       return json({ error: mensajeError(error) }, error.code === 'P0001' ? 429 : 403);
