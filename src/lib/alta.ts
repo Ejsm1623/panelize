@@ -35,20 +35,33 @@ export async function detectarPaginas(dominio: string) {
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Usuario de ese correo: lo crea confirmado o reutiliza el que ya existe.
- *  Entra con el código de 6 dígitos que le llega al correo. */
+/** Usuario de ese correo: lo crea confirmado (marcado como cuenta del panel) o
+ *  reutiliza uno que el panel ya creó. Entra con el código de 6 dígitos del correo.
+ *  Por seguridad nunca hereda una cuenta hecha por fuera del panel: si no está
+ *  confirmada se borra y se crea de nuevo; si está confirmada, se detiene. */
 async function usuarioPorCorreo(admin: NonNullable<ReturnType<typeof clienteAdmin>>, crudo: string) {
   const correo = crudo.trim().toLowerCase();
   if (!CORREO.test(correo)) throw new Error('Escribe un correo válido.');
-  const creado = await admin.auth.admin.createUser({ email: correo, email_confirm: true });
+  const crear = () => admin.auth.admin.createUser({ email: correo, email_confirm: true, app_metadata: { pz_panel: true } });
+  const creado = await crear();
   if (creado.data.user) return creado.data.user.id as string;
-  for (let page = 1; page <= 20; page++) {
+  let existente: any = null;
+  for (let page = 1; page <= 20 && !existente; page++) {
     const { data } = await admin.auth.admin.listUsers({ page, perPage: 200 });
-    const id = data.users.find((u: any) => u.email?.toLowerCase() === correo)?.id;
-    if (id) return id as string;
-    if (!data.users.length) break;
+    existente = data.users.find((u: any) => u.email?.toLowerCase() === correo) ?? null;
+    if (data.users.length < 200) break;
   }
-  throw new Error(`No se pudo crear el usuario: ${creado.error?.message ?? 'error desconocido'}`);
+  if (!existente) throw new Error(`No se pudo crear el usuario: ${creado.error?.message ?? 'error desconocido'}`);
+  if (existente.app_metadata?.pz_panel === true && existente.email_confirmed_at) return existente.id as string;
+  if (!existente.email_confirmed_at) {
+    // Alguien la registró por fuera y nunca la confirmó: no es del cliente.
+    const { error } = await admin.auth.admin.deleteUser(existente.id);
+    if (error) throw new Error(`No se pudo limpiar una cuenta previa de ese correo: ${error.message}`);
+    const nuevo = await crear();
+    if (nuevo.data.user) return nuevo.data.user.id as string;
+    throw new Error(`No se pudo crear el usuario: ${nuevo.error?.message ?? 'error desconocido'}`);
+  }
+  throw new Error('Ese correo ya tiene una cuenta que no creó el panel. Por seguridad no la usamos: revísala en Supabase (Authentication → Users) antes de darle acceso.');
 }
 
 /** Quiénes entran a editar un sitio. */

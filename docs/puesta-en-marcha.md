@@ -51,7 +51,9 @@ Prueba: cambia un texto en el panel, pulsa **Publicar** y en 1 a 2 minutos se ve
 ## 6. Automático desde la versión 0005
 
 - **Migraciones**: el build de producción en Vercel corre `scripts/migrar.mjs` con `POSTGRES_URL_NON_POOLING` (lo pone la integración de Supabase). Aplica en orden los `.sql` pendientes de `supabase/migrations/` y los anota en `public._migraciones`. Si una falla, el build falla y queda la versión anterior. Ya no hay que pegar SQL a mano.
-- **Clientes (solo Digitize)**: entra a `/admin` con un correo listado en `PZ_ADMINS` (variable sensible del proyecto panelize, correos separados por coma). Ahí:
+- **Cuentas**: después de las migraciones, el build corre `scripts/cuentas.mjs` con la clave secreta. Marca `app_metadata.pz_admin` en las cuentas cuyo correo (confirmado) está en `PZ_ADMINS` y lo quita al resto, y marca `app_metadata.pz_panel` en las cuentas que tienen un sitio. La persona no puede escribir `app_metadata` desde su sesión.
+- **Entrada**: el panel cuenta los códigos pedidos y los fallidos por correo (en hash) y por IP del visitante en `public.intentos` (sin acceso por la API): 5 por correo cada 15 minutos.
+- **Clientes (solo Digitize)**: entra a `/admin` con una cuenta marcada como administradora, es decir, con un correo listado en `PZ_ADMINS` (variable sensible del proyecto panelize, correos separados por coma). Si agregas un correo, vuelve a desplegar y entra de nuevo para que la sesión traiga la marca. El alta solo reutiliza cuentas que creó el panel: si el correo ya tenía una cuenta sin confirmar hecha por fuera, la borra y crea una nueva; si estaba confirmada, se detiene y avisa. Ahí:
   - *Nuevo*: nombre, dirección (https), correo del cliente, meses de panel y el deploy hook (Vercel o Cloudflare). El panel crea el usuario, detecta las páginas con `data-pz-seccion`, crea el sitio y guarda el hook en `sitios_privado` (sin acceso por la API).
   - *Plan y límites* por sitio: publicaciones por día, cambios guardados por día, fotos totales y por día, peso por foto, espacio en MB y fecha de fin del panel. La base los hace cumplir con triggers y reglas de Storage.
   - *Reconstruir sitio* llama al hook.
