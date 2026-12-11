@@ -2,7 +2,7 @@
 // Modelo: "contenidos" guarda el estado deseado (todo lo que el cliente cambió).
 // Publicar = copiar ese estado a "publicaciones" y pedir al sitio que se
 // reconstruya. Deshacer = volver los contenidos a una publicación anterior.
-import { escanear, validar, aplicar } from './escaner/panelize-core.mjs';
+import { escanear, validar, aplicar, ENLACE_SEGURO } from './escaner/panelize-core.mjs';
 import { URL_SUPABASE } from './supabase';
 import { demoActivo, PREFIJO_DEMO } from './demo';
 import type { Sitio } from './sitios';
@@ -38,7 +38,6 @@ export function pendientes(actual: Contenido, publicado: Contenido | undefined):
 
 // ── validación ──────────────────────────────────────────────────────
 const plano = (v: unknown) => String(v ?? '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
-const ENLACE_SEGURO = /^(https:\/\/|mailto:|tel:|#|\/(?!\/))/;
 
 /** Todos los campos de una página por clave (incluye los de las listas y SEO). */
 export function camposPorClave(esquema: ReturnType<typeof escanear>) {

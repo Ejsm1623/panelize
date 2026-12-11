@@ -74,3 +74,16 @@ test('texto corto antes de un título: etiqueta sobre el título, máximo 30', (
   assert.equal(eti.clave, 's/p1'); // la clave no cambia
   assert.equal(normal.etiqueta, 'Texto');
 });
+
+test('aplicar nunca escribe enlaces ni medios con esquemas inseguros', async () => {
+  const { aplicar, escanear } = await import('../src/lib/escaner/panelize-core.mjs');
+  const html = '<section id="s" data-pz-seccion="contacto"><h2>Hola</h2><a href="https://wa.me/50760000000">Escríbenos</a><img src="/a.webp" alt="Foto" width="10" height="10"></section>';
+  const campos = escanear(html).grupos.flatMap((g) => g.campos);
+  const enlace = campos.find((c) => c.tipo === 'enlace');
+  const imagen = campos.find((c) => c.tipo === 'imagen');
+  const salida = aplicar(html, { [enlace.clave]: { enlace: 'javascript:alert(1)' }, [imagen.clave]: { src: 'data:image/svg+xml,<svg onload=alert(1)>' } });
+  assert.ok(!salida.includes('javascript:'));
+  assert.ok(!salida.includes('data:image'));
+  const bien = aplicar(html, { [enlace.clave]: { enlace: 'mailto:hola@ejemplo.com' } });
+  assert.ok(bien.includes('mailto:hola@ejemplo.com'));
+});

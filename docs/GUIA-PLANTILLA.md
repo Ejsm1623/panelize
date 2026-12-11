@@ -21,7 +21,7 @@ Además lee el `<title>` y la `<meta name="description">` de cada página como c
 | Cada sección tiene `aria-labelledby` apuntando a su título. | Es el nombre que ve el cliente. |
 | Lo que el cliente **no** debe tocar lleva `data-pz="bloqueado"`: menú, barra de navegación, formularios, carruseles (controles), logos de clientes, chips de tecnología, animaciones. | Todo lo que está dentro se ignora. |
 | Títulos con `h1`–`h6` en orden lógico; textos en `<p>`. No usar `<div>` ni `<span>` sueltos para texto editable. | Solo `h*`, `p`, `figcaption`, `dt`, `dd`, `a`, `img`, `data`, `time`, `video` y `li` se vuelven campos. |
-| Botones y enlaces son `<a href>` reales. WhatsApp: `https://wa.me/<número con código de país>`; correo: `mailto:`. | El panel reconoce el destino y valida (número, correo, `https://`). |
+| Botones y enlaces son `<a href>` reales. WhatsApp: `https://wa.me/<número con código de país>`; correo: `mailto:`. | El panel reconoce el destino y valida (número, correo, `https://`). Al aplicar, el núcleo solo escribe `https:`, `mailto:`, `tel:`, `#` o rutas internas en `href`, y `https:` o rutas internas en `src`. |
 | Toda `<img>` editable tiene `alt`, `width` y `height` (tamaño de origen). | `width`/`height` fijan la proporción del recorte al subir otra foto. |
 | Imágenes decorativas: dentro de un contenedor `aria-hidden="true"` y con `alt=""`. | No piden `alt` al cliente. |
 | Íconos (`<svg>`) y adornos dentro de un texto llevan `aria-hidden="true"`. | Se conservan al editar y no forman parte del texto. |
