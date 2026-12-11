@@ -11,6 +11,10 @@ export const setAttr = (n, k, v) => {
   const a = n.attrs.find((x) => x.name === k);
   if (a) a.value = String(v); else n.attrs.push({ name: k, value: String(v) });
 };
+// Destinos que el núcleo acepta al escribir en el HTML, venga el valor de donde
+// venga (panel, base o build del sitio): nunca javascript:, data: ni similares.
+export const ENLACE_SEGURO = /^(https:\/\/|mailto:|tel:|#|\/(?!\/))/;
+export const MEDIO_SEGURO = /^(https:\/\/|\/(?!\/)|http:\/\/localhost(:\d+)?\/)/;
 export const elementos = (n) => (n.childNodes || []).filter((c) => c.tagName);
 // Texto que lee una persona: sin íconos ni adornos ocultos (aria-hidden).
 export const texto = (n) => (n.nodeName === '#text' ? n.value : (n.childNodes || []).filter((c) => !c.tagName || !esAdorno(c)).map(texto).join(''));
@@ -124,9 +128,10 @@ class Enlace extends TipoCampo {
     if (v.enlace && c.destino === 'whatsapp' && !/^https:\/\/wa\.me\/\d{8,15}(\?.*)?$/.test(v.enlace)) e.push('El número de WhatsApp debe ir con código de país y sin espacios, por ejemplo 50760000000.');
     if (v.enlace && c.destino === 'correo' && !/^mailto:[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.enlace)) e.push('Ese correo no parece válido. Revisa que tenga @ y dominio.');
     if (v.enlace && c.destino === 'externo' && !/^https:\/\//.test(v.enlace)) e.push('Los enlaces externos deben empezar con https://');
+    else if (v.enlace && !ENLACE_SEGURO.test(v.enlace)) e.push('Ese enlace no es válido. Usa una dirección que empiece con https://');
     return e;
   }
-  aplicar(n, v) { if (v.texto) ponerTexto(n, v.texto); if (v.enlace) setAttr(n, 'href', v.enlace); }
+  aplicar(n, v) { if (v.texto) ponerTexto(n, v.texto); if (v.enlace && ENLACE_SEGURO.test(v.enlace)) setAttr(n, 'href', v.enlace); }
 }
 
 class Imagen extends TipoCampo {
@@ -146,7 +151,7 @@ class Imagen extends TipoCampo {
     if (v.peso && v.peso > 8 * 1024 * 1024) e.push('La imagen pesa más de 8 MB. Súbela en menor tamaño o como JPG.');
     return e;
   }
-  aplicar(n, v) { if (v.src) setAttr(n, 'src', v.src); if (v.alt) setAttr(n, 'alt', v.alt); }
+  aplicar(n, v) { if (v.src && MEDIO_SEGURO.test(v.src)) setAttr(n, 'src', v.src); if (v.alt) setAttr(n, 'alt', v.alt); }
 }
 
 class Valor extends TipoCampo {
@@ -171,7 +176,7 @@ class Video extends TipoCampo {
   static tipo = 'video';
   static detecta = (n) => n.tagName === 'video';
   leer(n) { return { tipo: 'video', prefijo: 'video', etiqueta: 'Video', valor: attr(n, 'src') }; }
-  aplicar(n, v) { setAttr(n, 'src', v); }
+  aplicar(n, v) { if (typeof v === 'string' && MEDIO_SEGURO.test(v)) setAttr(n, 'src', v); }
 }
 
 // Orden = prioridad. Para sumar un tipo: escribir la clase y agregarla aquí.

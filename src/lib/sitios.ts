@@ -10,9 +10,20 @@ export async function htmlPublicado(sitio: Sitio, ruta: string): Promise<string>
   if (!sitio.rutas.includes(ruta)) throw new Error('Esa página no es parte del sitio.');
   const url = new URL(ruta, sitio.dominio);
   if (url.origin !== new URL(sitio.dominio).origin) throw new Error('Ruta fuera del sitio.');
-  const r = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { accept: 'text/html' } });
-  if (!r.ok) throw new Error(`El sitio respondió ${r.status}.`);
-  return r.text();
+  // Redirecciones a mano: solo se siguen dentro del mismo sitio (máximo 3).
+  let actual = url;
+  for (let saltos = 0; saltos <= 3; saltos++) {
+    const r = await fetch(actual, { signal: AbortSignal.timeout(8000), headers: { accept: 'text/html' }, redirect: 'manual' });
+    const destino = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null;
+    if (destino) {
+      actual = new URL(destino, actual);
+      if (actual.origin !== url.origin) throw new Error('El sitio redirige fuera de su dominio.');
+      continue;
+    }
+    if (!r.ok) throw new Error(`El sitio respondió ${r.status}.`);
+    return r.text();
+  }
+  throw new Error('El sitio redirige demasiadas veces.');
 }
 
 export async function seccionesDe(sitio: Sitio) {
