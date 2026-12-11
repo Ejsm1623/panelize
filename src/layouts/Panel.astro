@@ -2,12 +2,11 @@
 import '../styles/panel.css';
 import { ClientRouter } from 'astro:transitions';
 import { Icon } from 'astro-icon/components';
-import { esAdmin } from '../lib/admin';
 interface Props { titulo: string; sinBarra?: boolean }
 const { titulo, sinBarra = false } = Astro.props;
 const usuario = Astro.locals.usuario;
 const inicial = usuario?.email?.[0] ?? '·';
-const admin = esAdmin(usuario?.email);
+const admin = !!usuario?.admin;
 const aqui = Astro.url.pathname;
 ---
 <!doctype html>

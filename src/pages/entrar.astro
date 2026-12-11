@@ -2,6 +2,7 @@
 import Panel from '../layouts/Panel.astro';
 import Pixeles from '../components/Pixeles.astro';
 import { Icon } from 'astro-icon/components';
+import { puedeIntentar, anotar, ipDe } from '../lib/intentos';
 // Entrada sin contraseña: el correo debe estar invitado (no se crean cuentas
 // nuevas) y Supabase envía un código de 6 dígitos.
 const supabase = Astro.locals.supabase;
@@ -19,15 +20,22 @@ if (Astro.request.method === 'POST') {
   const accion = f.get('accion');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) {
     error = 'Revisa tu correo: parece que le falta algo.';
+  } else if (accion === 'enviar' && !(await puedeIntentar('enviar', correo, ipDe(() => Astro.clientAddress)))) {
+    error = 'Pediste muchos códigos seguidos. Espera unos minutos y vuelve a intentarlo.';
   } else if (accion === 'enviar') {
+    await anotar('enviar', correo, ipDe(() => Astro.clientAddress));
     const { error: e } = await supabase.auth.signInWithOtp({ email: correo, options: { shouldCreateUser: false } });
     // Mismo mensaje exista o no la cuenta, para no revelar quién es cliente.
     if (e && e.status === 429) error = 'Pediste muchos códigos seguidos. Espera un minuto y vuelve a intentarlo.';
     paso = error ? 'correo' : 'codigo';
+  } else if (accion === 'verificar' && !(await puedeIntentar('fallo', correo, ipDe(() => Astro.clientAddress)))) {
+    paso = 'codigo';
+    error = 'Hubo muchos intentos con códigos equivocados. Espera 15 minutos y pide un código nuevo.';
   } else if (accion === 'verificar') {
     const codigo = String(f.get('codigo') ?? '').replace(/\D/g, '');
     const { error: e } = await supabase.auth.verifyOtp({ email: correo, token: codigo, type: 'email' });
     if (!e) return Astro.redirect('/');
+    await anotar('fallo', correo, ipDe(() => Astro.clientAddress));
     paso = 'codigo';
     error = 'Ese código no es válido o ya venció. Revisa el último correo o pide uno nuevo.';
   }

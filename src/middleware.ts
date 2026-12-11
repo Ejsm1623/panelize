@@ -8,7 +8,7 @@ const PUBLICAS = ['/entrar', '/configurar', '/api/publicado'];
 export const onRequest = defineMiddleware(async (ctx, next) => {
   if (demoActivo()) {
     ctx.locals.supabase = clienteDemo();
-    ctx.locals.usuario = ctx.url.pathname === '/entrar' ? null : { id: 'demo', email: 'demo@digitizepanama.com' };
+    ctx.locals.usuario = ctx.url.pathname === '/entrar' ? null : { id: 'demo', email: 'demo@digitizepanama.com', admin: true };
     return next();
   }
   const cabeceras = new Headers();
@@ -23,10 +23,10 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     // getClaims verifica el token (y lo renueva si está por vencer).
     const { data } = await supabase.auth.getClaims();
     const c = data?.claims;
-    if (c?.sub) ctx.locals.usuario = { id: c.sub, email: typeof c.email === 'string' ? c.email : undefined };
+    if (c?.sub) ctx.locals.usuario = { id: c.sub, email: typeof c.email === 'string' ? c.email : undefined, admin: esAdmin(c as any) };
     if (!ctx.locals.usuario && !publica) return ctx.redirect('/entrar');
-    // Clientes y altas: solo correos de Digitize.
-    if (ctx.url.pathname.startsWith('/admin') && !esAdmin(ctx.locals.usuario?.email)) return ctx.redirect('/');
+    // Clientes y altas: solo cuentas marcadas como de Digitize (no basta el correo).
+    if (ctx.url.pathname.startsWith('/admin') && !ctx.locals.usuario?.admin) return ctx.redirect('/');
   }
 
   const respuesta = await next();
