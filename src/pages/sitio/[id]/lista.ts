@@ -3,6 +3,7 @@ import { cargarSitio, htmlPublicado } from '../../../lib/sitios';
 import { borradores, publicaciones, pendientes, conBorradores, camposPorClave, valorGuardable } from '../../../lib/contenido';
 import { escanear } from '../../../lib/escaner/panelize-core.mjs';
 import { json, mensajeError } from '../../../lib/publicar';
+import { escritor, SOLO_LECTURA } from '../../../lib/escritura';
 
 // Cambia la forma de una lista: { ruta, lista, accion: agregar|quitar|subir|bajar, indice }.
 // Solo recibe posiciones: los valores salen de la página (publicada + borradores),
@@ -43,22 +44,24 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   // Cada posición nueva toma los valores del elemento que le toca; las claves
   // cambian solo en el número: "<lista>[3]/h3-1" pasa a "<lista>[2]/h3-1".
   const prefijo = (k: number) => `${lista.clave}[${k + 1}]`;
-  const ahora = new Date().toISOString();
-  const filas: { sitio_id: string; ruta: string; clave: string; valor: unknown; actualizado_en: string }[] = [];
+  const yo = locals.usuario!.id;
+  const filas: { sitio_id: string; ruta: string; clave: string; valor: unknown; actualizado_por: string }[] = [];
   orden.forEach((desde: number, hacia: number) => {
     for (const f of lista.elementos[desde]) {
       const clave = prefijo(hacia) + f.clave.slice(prefijo(desde).length);
-      filas.push({ sitio_id: sitio.id, ruta, clave, valor: valorGuardable(f), actualizado_en: ahora });
+      filas.push({ sitio_id: sitio.id, ruta, clave, valor: valorGuardable(f), actualizado_por: yo });
     }
   });
-  if (lista.repetible) filas.push({ sitio_id: sitio.id, ruta, clave: `${lista.clave}#cantidad`, valor: orden.length as unknown, actualizado_en: ahora });
+  if (lista.repetible) filas.push({ sitio_id: sitio.id, ruta, clave: `${lista.clave}#cantidad`, valor: orden.length as unknown, actualizado_por: yo });
 
-  const { error } = await supabase.from('contenidos').upsert(filas, { onConflict: 'sitio_id,ruta,clave' });
+  const db = await escritor(locals, sitio.id);
+  if (!db) return json({ error: mensajeError(SOLO_LECTURA) }, 403);
+  const { error } = await db.from('contenidos').upsert(filas, { onConflict: 'sitio_id,ruta,clave' });
   if (error) { console.error('[lista]', error.code, error.message); return json({ error: mensajeError(error) }, error.code === 'P0001' ? 429 : 403); }
   // Al quitar, el último elemento sobra: sus borradores se borran.
   if (orden.length < n) {
     const sobran = [...camposPorClave(esquema).keys()].filter((k) => k.startsWith(prefijo(n - 1) + '/'));
-    if (sobran.length) await supabase.from('contenidos').delete().eq('sitio_id', sitio.id).eq('ruta', ruta).in('clave', sobran);
+    if (sobran.length) await db.from('contenidos').delete().eq('sitio_id', sitio.id).eq('ruta', ruta).in('clave', sobran);
   }
   const [todo, [ultima]] = await Promise.all([borradores(supabase, sitio.id), publicaciones(supabase, sitio.id, 1)]);
   return json({ ok: true, cantidad: orden.length, pendientes: pendientes(todo, ultima?.contenido) });

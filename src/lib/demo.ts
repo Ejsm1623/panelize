@@ -64,6 +64,7 @@ function tabla(nombre: string) {
 const fotosDe = (sitio: string) => [...db.medios.entries()].filter(([r]) => r.startsWith(sitio + '/'));
 const hoyPanama = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
 function rpc(f: string, a: { sitio?: string; dominio?: string }) {
+  if (f === 'puede_editar' || f === 'puede_subir_foto') return { data: db.sitios.some((x: any) => x.id === a.sitio), error: null };
   if (f === 'uso') {
     const s = db.sitios.find((x: any) => x.id === a.sitio); const fotos = fotosDe(a.sitio!);
     return { data: s && {

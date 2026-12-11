@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { cargarSitio } from '../../../lib/sitios';
 import { borradores, publicaciones, type Contenido } from '../../../lib/contenido';
 import { json, reconstruir, mensajeError } from '../../../lib/publicar';
+import { escritor, SOLO_LECTURA } from '../../../lib/escritura';
 
 // accion: "publicar" (lo guardado pasa al sitio), "descartar" (vuelve a lo
 // último publicado) o "restaurar" (vuelve a una publicación anterior y la publica).
@@ -11,17 +12,21 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   if (!sitio) return json({ error: 'No encontrado' }, 404);
   let cuerpo: { accion?: string; id?: number };
   try { cuerpo = await request.json(); } catch { return json({ error: 'Datos inválidos' }, 400); }
+  // Se lee con la sesión del cliente; se escribe desde el servidor si puede editar.
+  const db = await escritor(locals, sitio.id);
+  if (!db) return json({ error: mensajeError(SOLO_LECTURA) }, 403);
+  const yo = locals.usuario!.id;
 
   const reemplazarBorradores = async (c: Contenido) => {
-    const { error: e1 } = await supabase.from('contenidos').delete().eq('sitio_id', sitio.id);
+    const { error: e1 } = await db.from('contenidos').delete().eq('sitio_id', sitio.id);
     if (e1) return e1;
-    const filas = Object.entries(c).flatMap(([ruta, vals]) => Object.entries(vals).map(([clave, valor]) => ({ sitio_id: sitio.id, ruta, clave, valor })));
+    const filas = Object.entries(c).flatMap(([ruta, vals]) => Object.entries(vals).map(([clave, valor]) => ({ sitio_id: sitio.id, ruta, clave, valor, actualizado_por: yo })));
     if (!filas.length) return null;
-    const { error } = await supabase.from('contenidos').insert(filas);
+    const { error } = await db.from('contenidos').insert(filas);
     return error;
   };
   const publicar = async (c: Contenido) => {
-    const { error } = await supabase.from('publicaciones').insert({ sitio_id: sitio.id, contenido: c });
+    const { error } = await db.from('publicaciones').insert({ sitio_id: sitio.id, contenido: c, publicado_por: yo });
     if (error) return { error };
     return { reconstruido: await reconstruir(sitio.id) };
   };
