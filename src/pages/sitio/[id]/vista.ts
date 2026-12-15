@@ -33,9 +33,10 @@ export const GET: APIRoute = async ({ params, url, locals }) => {
   [data-pz-foco] { outline: 3px solid #d55a0b !important; outline-offset: -3px; }
   [data-pz-campo-foco] { outline: 2px solid #d55a0b !important; outline-offset: 4px; border-radius: 4px; }
   ${editar ? `[data-pz-clave]:not(ul):not(ol) { cursor: pointer; }
-  #pz-capa { position: absolute; z-index: 2147483646; pointer-events: none; border: 2px dashed #d55a0b; border-radius: 4px; transition: all .12s ease; display: none; }
+  #pz-capa { position: absolute; left: 0; top: 0; z-index: 2147483646; pointer-events: none; border: 2px dashed #d55a0b; border-radius: 4px; transition: transform .12s ease; display: none; }
   #pz-capa span { position: absolute; left: -2px; bottom: 100%; margin-bottom: 4px; padding: 2px 8px; border-radius: 6px; background: #d55a0b; color: #fff; font: 600 12px/18px Inter, system-ui, sans-serif; white-space: nowrap; }
-  #pz-capa.abajo span { bottom: auto; top: 100%; margin: 4px 0 0; }` : ''}
+  #pz-capa.abajo span { bottom: auto; top: 100%; margin: 4px 0 0; }
+  @media (prefers-reduced-motion: reduce) { #pz-capa { transition: none; } }` : ''}
   ${miniatura ? 'html, body { overflow: hidden !important; }' : ''}
   [data-walkthrough] { display: none !important; }
 </style>
@@ -91,7 +92,8 @@ export const GET: APIRoute = async ({ params, url, locals }) => {
       if (!capa) { capa = document.createElement('div'); capa.id = 'pz-capa'; capa.appendChild(document.createElement('span')); document.body.appendChild(capa); }
       if (!n) { capa.style.display = 'none'; return; }
       var r = n.getBoundingClientRect();
-      capa.style.cssText = 'display:block;left:' + (r.left + scrollX - 4) + 'px;top:' + (r.top + scrollY - 4) + 'px;width:' + (r.width + 8) + 'px;height:' + (r.height + 8) + 'px';
+      // Se mueve con transform (no con left/top) para animar solo lo que no recalcula el layout.
+      capa.style.cssText = 'display:block;transform:translate(' + (r.left + scrollX - 4) + 'px,' + (r.top + scrollY - 4) + 'px);width:' + (r.width + 8) + 'px;height:' + (r.height + 8) + 'px';
       capa.className = r.top < 28 ? 'abajo' : '';
       capa.firstChild.textContent = (D.nombres[n.getAttribute('data-pz-clave')] || 'Campo') + ' · Editar';
     });
