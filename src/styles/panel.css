@@ -237,6 +237,21 @@ h2 { font-family: var(--f-titulo); font-size: var(--t-seccion); line-height: 1.3
 .ed-publicar { flex-shrink: 0; min-height: 40px; background: var(--blanco); color: var(--azul-marca); }
 .ed-publicar:hover:not(:disabled) { background: var(--azul-50); }
 .ed-publicar:disabled { opacity: 0.55; cursor: default; }
+/* Guía de primer uso */
+.ed-guia { margin: var(--e-4); padding: var(--e-4); border: 1px solid var(--azul-100); border-radius: var(--r-control); background: var(--azul-50); animation: aparecer 0.3s ease-out; }
+.ed-guia h2 { margin: 0 0 var(--e-2); font-size: var(--t-texto); }
+.ed-guia ol { margin: 0 0 var(--e-3); padding-left: 1.25rem; list-style: decimal; display: grid; gap: var(--e-2); font-size: var(--t-detalle); line-height: 1.5; }
+.ed-guia li::marker { font-weight: 600; color: var(--azul-marca); }
+/* Publicar: botón → carga → listo. El ancho se anima hacia un círculo. */
+.ed-publicar { position: relative; overflow: hidden; transition: min-width 0.3s ease, padding 0.3s ease, background-color 0.3s ease, color 0.3s ease; }
+.ed-publicar .ed-publicar-carga, .ed-publicar .ed-publicar-listo { display: none; width: 20px; height: 20px; }
+.ed-publicar[data-fase] { opacity: 1; min-width: 40px; padding-inline: 10px; }
+.ed-publicar[data-fase] .ed-publicar-texto, .ed-publicar[data-fase] .cuenta { display: none; }
+.ed-publicar[data-fase="cargando"] .ed-publicar-carga { display: block; animation: girar 0.8s linear infinite; }
+.ed-publicar[data-fase="listo"] { background: var(--verde); color: var(--blanco); }
+.ed-publicar[data-fase="listo"] .ed-publicar-listo { display: block; animation: aparecer-check 0.3s ease-out; }
+@keyframes girar { to { transform: rotate(1turn); } }
+@keyframes aparecer-check { from { transform: scale(0.4); opacity: 0; } }
 .ed-publicar .cuenta { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--naranja); color: var(--blanco); font-size: var(--t-chico); line-height: 20px; text-align: center; }
 
 .ed-lateral { overflow-y: auto; overscroll-behavior: contain; background: var(--superficie); padding: var(--e-4) var(--e-4) var(--e-7); display: grid; align-content: start; gap: var(--e-4); }
