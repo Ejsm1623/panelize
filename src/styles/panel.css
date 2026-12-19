@@ -355,10 +355,10 @@ h2 { font-family: var(--f-titulo); font-size: var(--t-seccion); line-height: 1.3
   .ed-aviso { bottom: var(--e-5); left: calc(50% + var(--lateral, 400px) / 2); }
 }
 
-/* ── Solo escritorio (versión de lanzamiento) ───────────────── */
+/* ── Solo escritorio (Clientes de Digitize) ──────────────────── */
 .solo-escritorio { display: none; }
 @media (max-width: 63.99rem) {
-  body > :not(.solo-escritorio) { display: none !important; }
+  body[data-solo-escritorio] > :not(.solo-escritorio) { display: none !important; }
   .solo-escritorio { flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--e-4); padding: var(--e-6) var(--e-5); text-align: center; background: linear-gradient(160deg, var(--azul-marca), var(--azul-950)); color: var(--blanco); }
   .solo-escritorio h1 { color: var(--blanco); max-width: 18ch; }
   .solo-escritorio p { max-width: 34ch; color: rgb(255 255 255 / 0.78); }
@@ -458,3 +458,19 @@ h2 { font-family: var(--f-titulo); font-size: var(--t-seccion); line-height: 1.3
 .aviso-renovar { display: flex; align-items: center; gap: var(--e-3); background: var(--naranja-100); color: #7a3304; }
 .aviso-renovar span { flex: 1; }
 .aviso-renovar .boton { flex-shrink: 0; }
+
+/* ── Celular: lo del cliente funciona en pantallas chicas ───── */
+@media (max-width: 63.99rem) {
+  .barra-nav { display: none; }
+  .usuario { gap: var(--e-2); }
+  .entrada-dividida { grid-template-columns: minmax(0, 1fr); }
+  .entrada-marca { display: none; }
+  .entrada-form { justify-items: stretch; padding: var(--e-6) var(--e-4); }
+  .entrada-form .entrada-tarjeta { max-width: none; }
+  .dividida { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .dividida-lado { border-right: 0; border-top: 1px solid var(--borde); padding: var(--e-5) var(--e-4); overflow: visible; }
+  /* Primero el sitio elegido con su botón Editar; después la lista y el plan. */
+  .dividida-principal { order: -1; padding: var(--e-5) var(--e-4); overflow: visible; }
+  .lado-cabeza { flex-wrap: wrap; }
+  .lado-cabeza .boton { width: 100%; }
+}

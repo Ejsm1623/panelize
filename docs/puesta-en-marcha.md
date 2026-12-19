@@ -59,4 +59,4 @@ Prueba: cambia un texto en el panel, pulsa **Publicar** y en 1 a 2 minutos se ve
   - *Plan y límites* por sitio: publicaciones por día, cambios guardados por día, fotos totales y por día, peso por foto, espacio en MB y fecha de fin del panel. La base los hace cumplir con triggers; el cupo y el peso de las fotos los revisa el servidor antes de subirlas.
   - *Reconstruir sitio* llama al hook.
 - **Sitio del cliente**: la integración `integrations/panelize` puede buscar lo publicado por dominio, así que el proyecto del cliente no necesita variables.
-- El panel es solo para escritorio (≥ 1024 px); en pantallas chicas muestra un aviso.
+- Las pantallas del cliente (entrar, sitios, editor) funcionan en celular: el editor alterna entre Editar y Ver página. Clientes (/admin) es solo para escritorio (≥ 1024 px) y en pantallas chicas muestra un aviso.

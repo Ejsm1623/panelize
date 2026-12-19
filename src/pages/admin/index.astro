@@ -54,7 +54,7 @@ const fecha = (iso: string | null) => iso ? new Intl.DateTimeFormat('es-PA', { d
 const hoy = new Date().toISOString().slice(0, 10);
 const v = (campo: string, base: unknown) => previo[campo] ?? String(base ?? '');
 ---
-<Panel titulo="Clientes">
+<Panel titulo="Clientes" soloEscritorio>
   <div class="dividida" slot="fuera">
     <aside class="dividida-lado" aria-labelledby="t-clientes">
       <div class="lado-cabeza">
