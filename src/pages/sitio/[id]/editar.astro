@@ -79,7 +79,9 @@ const botones = (campos: any[]) => {
       <button type="button" class="boton boton-fantasma ed-historial" data-abrir="historial" title="Versiones publicadas"><Icon name="lucide:history" aria-hidden="true" /><span class="ed-texto-largo">Versiones</span></button>
       {editable && (
         <button type="button" class="boton ed-publicar" data-publicar disabled={!sinPublicar}>
-          <span>Publicar</span><span class="cuenta" data-pendientes hidden={!sinPublicar}>{sinPublicar}</span>
+          <span class="ed-publicar-texto">Publicar</span><span class="cuenta" data-pendientes hidden={!sinPublicar}>{sinPublicar}</span>
+          <Icon name="lucide:loader-circle" class="ed-publicar-carga" aria-hidden="true" />
+          <Icon name="lucide:check" class="ed-publicar-listo" aria-hidden="true" />
         </button>
       )}
     </header>
@@ -88,6 +90,17 @@ const botones = (campos: any[]) => {
       {!editable && <p class="aviso"><Icon name="lucide:lock" aria-hidden="true" />Tu año de panel terminó. Puedes ver tu contenido; para editar, renueva con Digitize.</p>}
       {error && <p class="aviso error"><Icon name="lucide:info" aria-hidden="true" />{error}</p>}
 
+      {editable && (
+        <section class="ed-guia" data-guia hidden aria-labelledby="guia-titulo">
+          <h2 id="guia-titulo">Así se cambia tu sitio</h2>
+          <ol>
+            <li><strong>Toca</strong> un texto o una foto en tu página, o elige una sección aquí.</li>
+            <li><strong>Cámbialo</strong> en esta columna. Se guarda solo.</li>
+            <li><strong>Publica</strong> cuando quieras que se vea en tu sitio. Si algo no te gusta, vuelves atrás en Versiones.</li>
+          </ol>
+          <button type="button" class="boton boton-secundario boton-chico" data-guia-cerrar>Entendido</button>
+        </section>
+      )}
       <div class="ed-indice" data-indice>
         <div class="ed-cabeza">
           <h1>{nombreRuta(ruta)}</h1>

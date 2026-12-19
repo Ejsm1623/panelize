@@ -264,19 +264,37 @@ export function iniciarEditor() {
     } finally { etiqueta.textContent = 'Cambiar foto'; }
   };
 
+  // ── guía de primer uso: se muestra una vez por navegador ──
+  const guia = $<HTMLElement>('[data-guia]', ed);
+  if (guia) {
+    let vista = false;
+    try { vista = localStorage.getItem('pz-guia') === '1'; } catch {}
+    guia.hidden = vista;
+    $('[data-guia-cerrar]', guia)?.addEventListener('click', () => {
+      guia.hidden = true;
+      try { localStorage.setItem('pz-guia', '1'); } catch {}
+    });
+  }
+
   // ── publicar, descartar, versiones ──
-  const accion = async (cuerpo: object, ok: string) => {
+  const accion = async (cuerpo: object, ok: string, alTerminar?: () => Promise<void>) => {
     await guardar();
     const r = await fetch(`/sitio/${sitio}/publicar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { avisar(d.error || 'No se pudo completar.', 'error'); return null; }
+    await alTerminar?.();
     recargar(d.reconstruido === false ? 'Guardado como publicado. Tu sitio se actualizará cuando Digitize termine de conectarlo.' : ok);
     return d;
   };
   publicarBtn?.addEventListener('click', async () => {
-    publicarBtn.disabled = true; ponerEstado('Publicando…', 'guardando');
-    const d = await accion({ accion: 'publicar' }, 'Publicado. Tu sitio se actualiza en 1 a 2 minutos.');
-    if (!d) { publicarBtn.disabled = false; ponerEstado('Cambios guardados'); }
+    // El botón se vuelve carga y luego check (botón → carga → listo).
+    publicarBtn.disabled = true; publicarBtn.dataset.fase = 'cargando'; publicarBtn.setAttribute('aria-busy', 'true');
+    ponerEstado('Publicando…', 'guardando');
+    const d = await accion({ accion: 'publicar' }, 'Publicado. Tu sitio se actualiza en 1 a 2 minutos.', async () => {
+      publicarBtn.dataset.fase = 'listo'; publicarBtn.removeAttribute('aria-busy'); ponerEstado('Publicado');
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await new Promise((ok) => setTimeout(ok, 900));
+    });
+    if (!d) { publicarBtn.disabled = false; delete publicarBtn.dataset.fase; publicarBtn.removeAttribute('aria-busy'); ponerEstado('Cambios guardados'); }
   });
   // ── listas: agregar, quitar y ordenar elementos ──
   $$<HTMLButtonElement>('[data-lista-accion]', ed).forEach((b) => b.addEventListener('click', async () => {
