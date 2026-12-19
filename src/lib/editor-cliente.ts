@@ -292,6 +292,7 @@ export function iniciarEditor() {
     ponerEstado('Publicando…', 'guardando');
     const d = await accion({ accion: 'publicar' }, 'Publicado. Tu sitio se actualiza en 1 a 2 minutos.', async () => {
       publicarBtn.dataset.fase = 'listo'; publicarBtn.removeAttribute('aria-busy'); ponerEstado('Publicado');
+      try { localStorage.setItem('pz-guia', '1'); } catch {} // ya sabe publicar: no hace falta la guía
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await new Promise((ok) => setTimeout(ok, 900));
     });
     if (!d) { publicarBtn.disabled = false; delete publicarBtn.dataset.fase; publicarBtn.removeAttribute('aria-busy'); ponerEstado('Cambios guardados'); }

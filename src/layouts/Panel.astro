@@ -2,8 +2,9 @@
 import '../styles/panel.css';
 import { ClientRouter } from 'astro:transitions';
 import { Icon } from 'astro-icon/components';
-interface Props { titulo: string; sinBarra?: boolean }
-const { titulo, sinBarra = false } = Astro.props;
+// soloEscritorio: pantallas de Digitize (Clientes). Las del cliente funcionan también en el celular.
+interface Props { titulo: string; sinBarra?: boolean; soloEscritorio?: boolean }
+const { titulo, sinBarra = false, soloEscritorio = false } = Astro.props;
 const usuario = Astro.locals.usuario;
 const inicial = usuario?.email?.[0] ?? '·';
 const admin = !!usuario?.admin;
@@ -22,12 +23,14 @@ const aqui = Astro.url.pathname;
     <title>{titulo} · Panelize</title>
     <ClientRouter />
   </head>
-  <body>
+  <body data-solo-escritorio={soloEscritorio ? '' : undefined}>
+    {soloEscritorio && (
     <div class="solo-escritorio" role="note">
       <img src="/marca/digitize-isotipo-on-dark.png" alt="" width="48" height="48" />
       <h1>Abre Panelize en tu computadora</h1>
-      <p>Por ahora el panel está hecho para pantallas grandes, así ves tu sitio completo mientras lo editas.</p>
+      <p>Clientes es para pantallas grandes: ahí ves todos los sitios y sus datos a la vez.</p>
     </div>
+    )}
     {!sinBarra && (
       <header class="barra" transition:persist="barra">
         <a class="marca" href="/"><img src="/marca/digitize-isotipo-on-dark.png" alt="" width="28" height="28" />Panelize</a>
